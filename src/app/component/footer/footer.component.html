@@ -1,0 +1,16 @@
+<footer class="bg-slate-800 px-6 py-12 text-center text-base">
+
+  <div class="mb-8">
+    <nav class="mb-6 flex flex-wrap justify-center gap-6">
+      <a class="footer-nav-link" [routerLink]="eventsPath">Съдържание</a>
+      <a class="footer-nav-link" [routerLink]="personsPath">Хора</a>
+      <a class="footer-nav-link" [href]="githubUrl" target="_blank">Отворен код</a>
+      <a class="footer-nav-link" [href]="githubUrl + '/tree/main/public/data'" target="_blank">Отворени данни</a>
+    </nav>
+    <div class="flex justify-center">
+      <a [href]="githubUrl" title="Fork me" class="footer-github-btn">
+        <img src="images/github.svg" width="36" alt="GitHub" class="invert opacity-80">
+      </a>
+    </div>
+  </div>
+</footer>

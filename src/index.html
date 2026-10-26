@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8" />
+  <title>Черна хроника на прехода</title>
+  <base href="/" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!--
+    The tags of the timeline (`/`), which the build leaves to the browser. The
+    event and person pages get their own from src/app/services/seo.service.ts,
+    written into their HTML by the build. Keep the texts the same as
+    SITE_NAME and SITE_DESCRIPTION in src/app/site.ts.
+  -->
+  <meta name="description" content="Убийствата, опитите за убийство и съмнителните смърти на българския преход от 1989 г. насам." />
+  <link rel="canonical" href="https://vibe-nation.github.io/chernahronika/" />
+  <meta name="theme-color" content="#0f1115" />
+
+  <!-- Link previews (Facebook, Viber, X…). They need the image's full address. -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Черна хроника на прехода" />
+  <meta property="og:locale" content="bg_BG" />
+  <meta property="og:url" content="https://vibe-nation.github.io/chernahronika/" />
+  <meta property="og:title" content="Черна хроника на прехода" />
+  <meta property="og:description" content="Убийствата, опитите за убийство и съмнителните смърти на българския преход от 1989 г. насам." />
+  <meta property="og:image" content="https://vibe-nation.github.io/chernahronika/images/og-cover.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Черна хроника на прехода: по една линия за всяко събитие от 1989 г. насам" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <!-- For search engines: what the site is, and that its data is open (public/data). -->
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "name": "Черна хроника на прехода",
+          "alternateName": "Chernata hronika na prehoda",
+          "url": "https://vibe-nation.github.io/chernahronika/",
+          "inLanguage": "bg",
+          "description": "Убийствата, опитите за убийство и съмнителните смърти на българския преход от 1989 г. насам."
+        },
+        {
+          "@type": "Dataset",
+          "name": "Убийства, опити за убийство и съмнителни смърти в България от 1989 г.",
+          "description": "Събития от българския преход (убийства, опити за убийство, нещастни случаи и самоубийства) с дата, описание и източници, и хората, които по това време са оглавявали държавата, МВР, прокуратурата и съда, с мандатите им.",
+          "url": "https://vibe-nation.github.io/chernahronika/",
+          "inLanguage": "bg",
+          "isAccessibleForFree": true,
+          "temporalCoverage": "1989-11-10/..",
+          "spatialCoverage": { "@type": "Place", "name": "България" },
+          "keywords": ["черна хроника", "преход", "убийства", "поръчкови убийства", "покушения", "МВР", "прокуратура"],
+          "creator": { "@type": "Organization", "name": "vibe-nation", "url": "https://github.com/vibe-nation" },
+          "distribution": [
+            { "@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://vibe-nation.github.io/chernahronika/data/events.json" },
+            { "@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://vibe-nation.github.io/chernahronika/data/persons.json" },
+            { "@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://vibe-nation.github.io/chernahronika/data/roles.json" }
+          ]
+        }
+      ]
+    }
+  </script>
+  <link rel="icon" href="favicon.ico" sizes="32x32" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="manifest" href="site.webmanifest" />
+</head>
+<body>
+<app-root>
+  <!--
+    What a crawler that runs no scripts reads on the timeline, which the build
+    leaves to the browser: the app replaces it as it starts. The links are its
+    way to the event and person pages, which the build does write out.
+  -->
+  <main style="max-width: 40rem; margin: 3rem auto; padding: 0 1rem; font-family: sans-serif">
+    <h1>Черна хроника на прехода</h1>
+    <p>Убийствата, опитите за убийство и съмнителните смърти на българския преход от 1989 г. насам.</p>
+    <nav>
+      <a href="sabitiya/">Съдържание</a> ·
+      <a href="lichnosti/">Хора</a> ·
+      <a href="https://github.com/vibe-nation/chernahronika">Отворен код и данни</a>
+    </nav>
+  </main>
+</app-root>
+</body>
+</html>

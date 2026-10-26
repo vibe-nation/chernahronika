@@ -1,0 +1,184 @@
+@if (content()) {
+  <div class="dcb">
+    @if (headName(); as head) {
+      <!-- The wrapper is a plain block until there is a portrait to sit beside the name. -->
+      <div class="dcb-head" [class.dcb-head--portrait]="!!content().photo">
+        @if (content().photo) {
+          <img class="dcb-portrait" [src]="content().photo" alt="" loading="lazy" aria-hidden="true" />
+        }
+        <div class="dcb-head-text">
+          <h3 class="dcb-name" [class.dcb-name--quoted]="!!content().date && !content().period">
+            @if (firstSourceUrl(content())) {
+              <a [href]="firstSourceUrl(content())" target="_blank" rel="noopener" class="dcb-name-link">{{ head }}</a>
+            } @else {
+              {{ head }}
+            }
+          </h3>
+          @if (roleUnderName(); as role) {
+            <p class="dcb-role" [class.dcb-role--tip]="!!roleTitle()" [appTip]="roleTitle()">{{ role }}</p>
+          }
+        </div>
+      </div>
+    }
+
+    @if (content().period || content().date) {
+      <!-- The date is the way back to the chart: clicking it re-centres the time
+           window on this period or day. The crosshair leads the line so the row
+           reads as the control it is — the panel's corner keeps only the ✕. -->
+      <div class="dcb-meta">
+        @if (content().period) {
+          <button type="button" class="dcb-meta-range" (click)="locate.emit()" [appTip]="'Покажи на графиката'" aria-label="Покажи на графиката">
+            <svg class="dcb-meta-locate" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" x2="5" y1="12" y2="12" /><line x1="19" x2="22" y1="12" y2="12" /><line x1="12" x2="12" y1="2" y2="5" /><line x1="12" x2="12" y1="19" y2="22" /><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="3" /></svg>{{ content().from | humanDate }} — {{ content().to | humanDate: true }}
+          </button>
+          <span class="dcb-meta-dur">{{ content().period | dateDiff: true }}</span>
+        } @else if (content().date) {
+          <span class="dcb-meta-lead">
+            <button type="button" class="dcb-meta-range" (click)="locate.emit()" [appTip]="'Покажи на графиката'" aria-label="Покажи на графиката">
+              <svg class="dcb-meta-locate" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" x2="5" y1="12" y2="12" /><line x1="19" x2="22" y1="12" y2="12" /><line x1="12" x2="12" y1="2" y2="5" /><line x1="12" x2="12" y1="19" y2="22" /><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="3" /></svg>{{ content().date | humanDate }}
+            </button>
+          </span>
+          <span class="dcb-meta-dur">преди {{ content().date | dateDiff: true : false }}</span>
+        }
+      </div>
+    }
+
+    @if (election(); as election) {
+      <!-- The election that returned this assembly. The heading's numbered
+           chips are the snapshot's own citations — ЦИК, Wikipedia, the saved
+           copies — kept apart from the bar's указ sources further down. -->
+      <section class="dcb-election">
+        <h4 class="dcb-section-title">
+          <span class="dcb-section-title-text">Избори</span>
+          <span class="dcb-section-title-rule"></span>
+          @if (electionSources().length) {
+            <span class="dcb-cite-chips" aria-label="Източници за изборите">
+              @for (src of electionSources(); track src.link[0]) {
+                <a class="dcb-cite-chip" [href]="src.link[0]" target="_blank" rel="noopener" [appTip]="src.name">{{ $index + 1 }}</a>
+              }
+            </span>
+          }
+        </h4>
+
+        <div class="dcb-election-meta">
+          <span class="dcb-election-date">{{ election.date | humanDate }}</span>
+          <span class="dcb-election-turnout">активност {{ percent(election.activity) }}</span>
+        </div>
+
+        @if (seatRows().length) {
+          <div class="election-seat-bar" aria-hidden="true">
+            @for (row of seatRows(); track row.alias) {
+              <span class="election-seat" [style.width.%]="row.share * 100" [style.background]="row.color"></span>
+            }
+          </div>
+
+          <table class="dcb-election-table">
+            <thead>
+              <tr>
+                <th scope="col">Партия</th>
+                <th scope="col">Гласове</th>
+                <th scope="col">%</th>
+                <th scope="col">Мандати</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of seatRows(); track row.alias) {
+                <tr>
+                  <td class="dcb-election-party">
+                    <span class="election-seat-dot" [style.background]="row.color" aria-hidden="true"></span>
+                    <span [appTip]="row.name">{{ row.alias }}</span>
+                  </td>
+                  <td class="dcb-election-num">{{ votes(row.votes) }}</td>
+                  <td class="dcb-election-num">{{ percent(row.percent) }}</td>
+                  <td class="dcb-election-num dcb-election-mandates">{{ row.mandates }}</td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="3" class="dcb-election-total">общо</td>
+                <td class="dcb-election-num dcb-election-mandates">{{ totalSeats() }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        }
+      </section>
+    }
+
+    @if (personPills().length) {
+      <ul class="dcb-persons person-pills--large">
+        @for (pill of personPills(); track pill.name) {
+          <li class="dcb-person">
+            <!-- A name the header search holds is a way into it: the press picks
+                 them there, as choosing them from the suggestions would. -->
+            @if (pickableNames().has(pill.name)) {
+              <button type="button" class="dcb-person-pick" (click)="pickPerson.emit(pill.name)" [appTip]="'Търси ' + pill.name">
+                <app-person-pill [pill]="pill" />
+              </button>
+            } @else {
+              <app-person-pill [pill]="pill" />
+            }
+          </li>
+        }
+      </ul>
+    }
+
+    @if (content().chart === 'gantt' && relatedTenures().length > 1) {
+      <section class="dcb-tenures">
+        <h4 class="dcb-section-title">
+          <button
+            type="button"
+            class="dcb-tenures-toggle"
+            [attr.aria-expanded]="tenuresOpen()"
+            aria-controls="dcb-tenure-list"
+            (click)="tenuresOpen.set(!tenuresOpen())"
+          >
+            <span class="dcb-section-title-text">Длъжности</span>
+            <span class="dcb-section-count">{{ relatedTenures().length }}</span>
+            <svg lucideIcon="chevron-down" [size]="14" class="dcb-tenures-chevron" [class.is-open]="tenuresOpen()" />
+          </button>
+          <span class="dcb-section-title-rule"></span>
+          <span class="dcb-tenures-total">общо {{ tenuresTotal() }}</span>
+        </h4>
+
+        @if (tenuresOpen()) {
+          <ul class="dcb-tenure-list" id="dcb-tenure-list">
+            @for (row of tenureRows(); track row.seriesId + '-' + row.dataIndex) {
+              <li>
+                <button
+                  type="button"
+                  class="dcb-tenure"
+                  [class.dcb-tenure--current]="row.isCurrent"
+                  [style.--tenure-color]="row.color"
+                  [disabled]="row.isCurrent"
+                  (click)="onTenureClick(row)"
+                >
+                  <span class="dcb-tenure-role">{{ row.role }}</span>
+                  <span class="dcb-tenure-meta">
+                    <span class="dcb-tenure-range">{{ row.from | humanDate }} — {{ row.to | humanDate: true }}</span>
+                    <span class="dcb-tenure-dur">{{ row.duration }}</span>
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+
+    @if (content().description) {
+      <p class="dcb-description">{{ content().description }}</p>
+    }
+
+    @if (content().comment) {
+      <p class="dcb-comment">{{ content().comment }}</p>
+    }
+
+    @if (eventPage(); as page) {
+      <!-- The event's own page: an address to share or bookmark that opens
+           without the chart, and the text a search engine reads. -->
+      <p class="dcb-page"><a class="dcb-page-link" [routerLink]="page">Преглед →</a></p>
+    }
+
+    <app-source-entries [sources]="sources()" />
+  </div>
+}
