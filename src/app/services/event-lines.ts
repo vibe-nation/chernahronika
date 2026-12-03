@@ -101,3 +101,35 @@ export function nicknamesOf(event: MagnitskyEvent, roster?: ReadonlyMap<string, 
   }
   return pairs.length ? Object.fromEntries(pairs) : undefined;
 }
+
+/** A run of a headline, and whether it is a nickname the headline names. */
+export interface TitlePart {
+  text: string;
+  nickname: boolean;
+}
+
+/**
+ * A headline cut where it names one of `nicknames`, so the nickname can take
+ * its own colour: „Убийството на Мартин Божанов “, „– Нотариуса“. The dash that
+ * opens a nickname goes with it, as it does after a name in the pills. Only
+ * the event's own nicknames count — a dash that opens anything else („Случаят
+ * „Петрохан“ – три тела…“) stays plain — and only as whole words in their own
+ * case, so „Пчела“ lights neither „Пчеларов“ nor „пчела“.
+ */
+export function titleNicknameParts(title: string, nicknames: readonly string[]): TitlePart[] {
+  const words = [...new Set(nicknames.filter(Boolean))]
+    /* The longer first, so „Мишо Бирата“ wins over a „Мишо“ of someone else. */
+    .sort((a, b) => b.length - a.length)
+    .map((nickname) => nickname.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  if (!words.length) return [{ text: title, nickname: false }];
+  const pattern = new RegExp(`(?:[–—]\\s)?(?<![\\p{L}\\p{N}])(?:${words.join('|')})(?![\\p{L}\\p{N}])`, 'gu');
+  const parts: TitlePart[] = [];
+  let from = 0;
+  for (const match of title.matchAll(pattern)) {
+    if (match.index > from) parts.push({ text: title.slice(from, match.index), nickname: false });
+    parts.push({ text: match[0], nickname: true });
+    from = match.index + match[0].length;
+  }
+  if (from < title.length) parts.push({ text: title.slice(from), nickname: false });
+  return parts;
+}

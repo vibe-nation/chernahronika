@@ -77,6 +77,8 @@ import {
   groupsOfVictims,
   nicknameRoster,
   nicknamesOf,
+  TitlePart,
+  titleNicknameParts,
   victimNamesOf,
 } from '../services/event-lines';
 import { PersonRosterEntry, SearchScope, collectPersonRoster, searchRoster } from '../services/person-roster';
@@ -440,6 +442,8 @@ interface NormalisedEvent extends MagnitskyEvent {
    *  their age on the day — but under the short name („В. Горанов“), so a row
    *  seats three of them on one line. */
   personPills: PersonPill[];
+  /** The headline cut at the nicknames it names, so they take their colour. */
+  titleParts: TitlePart[];
   /** The card its line shows on the chart, built on hover over the headline —
    *  with the people under their full names, as the chart prints them. */
   tooltip: () => string;
@@ -1358,6 +1362,7 @@ export class IndexComponent implements OnInit, OnDestroy {
           dayLabel: moment(item.date).format('D MMM'),
           categoryTag: eventCategoryTag(item.category),
           personPills: toPersonPills(item.persons ?? [], people, item.date).map((pill) => ({ ...pill, name: shortPersonName(pill.name) })),
+          titleParts: titleNicknameParts(item.title, Object.values(nicknamesOf(item, nicknames) ?? {})),
           tooltip: () =>
             eventTooltipHtml(
               item,

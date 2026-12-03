@@ -1,4 +1,4 @@
-import { buildEventLines, countGroupEvents, groupsOfVictims } from './event-lines';
+import { buildEventLines, countGroupEvents, groupsOfVictims, titleNicknameParts } from './event-lines';
 import { toPersonRoster } from './person-photo';
 import { MagnitskyEvent } from '../models';
 
@@ -90,5 +90,52 @@ describe('countGroupEvents', () => {
 
   it('is zero with no years', () => {
     expect(countGroupEvents([])).toBe(0);
+  });
+});
+
+describe('titleNicknameParts', () => {
+  it('cuts out the nickname with the dash before it', () => {
+    expect(titleNicknameParts('Убийството на Мартин Божанов – Нотариуса', ['Нотариуса'])).toEqual([
+      { text: 'Убийството на Мартин Божанов ', nickname: false },
+      { text: '– Нотариуса', nickname: true },
+    ]);
+  });
+
+  it('keeps the words after the nickname', () => {
+    expect(titleNicknameParts('Убийството на Красимир Каменов – Къро в Кейптаун', ['Къро'])).toEqual([
+      { text: 'Убийството на Красимир Каменов ', nickname: false },
+      { text: '– Къро', nickname: true },
+      { text: ' в Кейптаун', nickname: false },
+    ]);
+  });
+
+  it('marks a nickname that stands without a dash', () => {
+    expect(titleNicknameParts('Убийството на Мишо Бирата', ['Мишо Бирата'])).toEqual([
+      { text: 'Убийството на ', nickname: false },
+      { text: 'Мишо Бирата', nickname: true },
+    ]);
+  });
+
+  it('marks every nickname the title names', () => {
+    const parts = titleNicknameParts('Убийството на А – Шаки и Б – Пеевски', ['Шаки', 'Пеевски']);
+    expect(parts.filter((part) => part.nickname).map((part) => part.text)).toEqual(['– Шаки', '– Пеевски']);
+  });
+
+  it('leaves a dash that opens no nickname alone', () => {
+    const title = 'Случаят „Петрохан“ – три тела в кемпер под Околчица';
+    expect(titleNicknameParts(title, [])).toEqual([{ text: title, nickname: false }]);
+    expect(titleNicknameParts(title, ['Къро'])).toEqual([{ text: title, nickname: false }]);
+  });
+
+  it('matches whole words only, in the nickname\'s own case', () => {
+    expect(titleNicknameParts('Покушение срещу Пчеларов', ['Пчела'])).toEqual([{ text: 'Покушение срещу Пчеларов', nickname: false }]);
+    expect(titleNicknameParts('Убийството на пчела', ['Пчела'])).toEqual([{ text: 'Убийството на пчела', nickname: false }]);
+  });
+
+  it('takes a nickname with regex characters literally', () => {
+    expect(titleNicknameParts('Убийството на А – Х.(1)', ['Х.(1)'])).toEqual([
+      { text: 'Убийството на А ', nickname: false },
+      { text: '– Х.(1)', nickname: true },
+    ]);
   });
 });

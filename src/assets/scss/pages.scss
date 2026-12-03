@@ -109,9 +109,12 @@
   line-height: 1.45;
 }
 
+/* The name the press knew them by, in the nickname colour (`--nickname` in
+   styles.scss) so it reads apart from the given name — and from the blue a
+   card's name turns on hover. */
 .pg-nickname {
   font-weight: 600;
-  color: var(--pg-ink-2);
+  color: var(--nickname);
 }
 
 .pg-lead {
@@ -502,9 +505,12 @@
   line-height: 1.25;
 }
 
+/* The office under the name: a step below it in size and weight, but in the
+   page's second ink rather than the faint third, so it reads at a glance. */
 .pg-person-card-role {
-  font-size: 0.8rem;
-  color: var(--pg-ink-3);
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--pg-ink-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
