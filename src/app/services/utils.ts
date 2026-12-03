@@ -27,6 +27,11 @@ export function humanDate(date?: string | number) {
   return moment.utc(civilDay(date ?? Date.now())).format('D MMMM YYYY г.');
 }
 
+/** Day and month without the year, for a list that heads each year itself. */
+export function humanDayMonth(date: string | number) {
+  return moment.utc(civilDay(date)).format('D MMMM');
+}
+
 /** Full years elapsed between a birth date and a later date, e.g. the person's age at an event. */
 export function ageAt(dateOfBirth: string, atDate: string): number {
   return moment.utc(civilDay(atDate)).diff(moment.utc(civilDay(dateOfBirth)), 'years');

@@ -18,7 +18,7 @@ import { breadcrumbs } from '../event-page/event-page.component';
       @for (year of years(); track year.year) {
         <section class="pg-year" [attr.aria-labelledby]="'y' + year.year">
           <h2 class="pg-h2" [id]="'y' + year.year">{{ year.year }}</h2>
-          <app-event-rows [events]="year.events" />
+          <app-event-rows [events]="year.events" withoutYear />
         </section>
       }
     </main>

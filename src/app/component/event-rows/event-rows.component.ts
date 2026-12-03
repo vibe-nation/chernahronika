@@ -1,10 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, booleanAttribute, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { HumanDatePipe } from '../../pipes/human-date.pipe';
 import { EventSummary } from '../../services/catalog';
 import { eventLineColor } from '../../services/chart/event-style-presets';
 import { eventCategoryShortTag } from '../../services/event-categories';
 import { titleNicknameParts } from '../../services/event-lines';
+import { humanDate, humanDayMonth } from '../../services/utils';
 import { PATHS } from '../../site';
 
 /**
@@ -14,13 +14,13 @@ import { PATHS } from '../../site';
  */
 @Component({
   selector: 'app-event-rows',
-  imports: [RouterLink, HumanDatePipe],
+  imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ul class="pg-events">
+    <ul class="pg-events" [class.pg-events-no-year]="withoutYear()">
       @for (row of rows(); track row.event.slug) {
         <li class="pg-event">
-          <time class="pg-event-date" [attr.datetime]="row.event.date">{{ row.event.date | humanDate }}</time>
+          <time class="pg-event-date" [attr.datetime]="row.event.date">{{ row.dateText }}</time>
           @if (row.shortTag) {
             <span class="pg-tag" [attr.data-category]="row.event.category" [title]="row.event.categoryTag"
               ><span class="sr-only">{{ row.event.categoryTag }}</span><span aria-hidden="true">{{ row.shortTag }}</span></span
@@ -41,11 +41,14 @@ import { PATHS } from '../../site';
 })
 export class EventRowsComponent {
   readonly events = input.required<readonly EventSummary[]>();
+  /** Day and month only: the Съдържание list heads each year itself. */
+  readonly withoutYear = input(false, { transform: booleanAttribute });
   readonly eventPath = `/${PATHS.event}`;
 
   readonly rows = computed(() =>
     this.events().map((event) => ({
       event,
+      dateText: this.withoutYear() ? humanDayMonth(event.date) : humanDate(event.date),
       shortTag: eventCategoryShortTag(event.category),
       lineColor: eventLineColor(event.style),
       titleParts: titleNicknameParts(event.title, event.nicknames ?? []),

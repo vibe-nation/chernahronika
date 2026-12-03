@@ -373,6 +373,12 @@
   }
 }
 
+/* Day and month only (the Съдържание list, under its year headings): a
+   narrower date column. */
+.pg-events-no-year .pg-event {
+  grid-template-columns: 6.5rem 8.5rem minmax(0, 1fr);
+}
+
 .pg-event-date {
   color: var(--pg-ink-2);
   font-size: 0.88rem;
