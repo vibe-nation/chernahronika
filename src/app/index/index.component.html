@@ -468,9 +468,10 @@
       }
     </div>
 
-    <!-- A name search over the office-holders alone. While it has text its
-         hits stand in for the institutions list; a pick lights the person as
-         the header search does. -->
+    <!-- A name search over the office-holders alone. While it has focus or
+         text its list stands in for the institutions list — with no text the
+         recent picks, then every office-holder, as the header lists the
+         victims; a pick lights the person as the header search does. -->
     <div class="roles-person-search">
       <div class="person-search-field">
         <svg class="person-search-icon" viewBox="0 0 16 16" width="19" height="19" aria-hidden="true">
@@ -493,6 +494,7 @@
           [value]="rolesPersonQuery()"
           (input)="setRolesPersonQuery($event)"
           (focus)="openRolesPersonSearch()"
+          (pointerdown)="openRolesPersonSearch()"
           (blur)="onRolesPersonBlur($event)"
           (keydown)="onRolesPersonKeydown($event)" />
         @if (rolesPersonQuery()) {
@@ -534,14 +536,22 @@
     </div>
 
     @if (rolesPersonListShown()) {
-      <ul class="roles-person-results" id="roles-person-list" role="listbox" aria-label="Длъжностни лица" aria-multiselectable="true">
-        @if (rolesPersonRecent()) {
-          <li class="person-suggestions-head" role="presentation">
-            <span>Последни търсения</span>
-            <button type="button" class="person-suggestions-head-clear" (click)="clearRolesRecentSearches()">Изчисти</button>
-          </li>
-        }
+      <!-- One listbox: the recent picks first while the text is empty, under
+           their own head, then the office-holders past a hairline; every
+           option's id is its index in the whole. A press anywhere in it — a
+           row, the head, the „…и още“ line — keeps focus in the field, so the
+           list, which a blur shuts, stays for the press to land. -->
+      <ul class="roles-person-results" id="roles-person-list" role="listbox" aria-label="Длъжностни лица" aria-multiselectable="true" (mousedown)="$event.preventDefault()">
         @for (s of rolesPersonSuggestions(); track s.name; let i = $index) {
+          @if (i === 0 && s.recent) {
+            <li class="person-suggestions-head" role="presentation">
+              <span>Последни търсения</span>
+              <button type="button" class="person-suggestions-head-clear" (click)="clearRolesRecentSearches()" title="Забрави последните търсения">Изчисти</button>
+            </li>
+          }
+          @if (i === rolesRecentCount() && rolesRecentCount() > 0) {
+            <li class="person-suggestions-divider" role="presentation"></li>
+          }
           <li role="presentation">
             <button
               type="button"

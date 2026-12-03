@@ -580,7 +580,7 @@ pre {
 .side-panel-title {
   flex: 1 1 auto;
   min-width: 0;
-  font-size: 13px;
+  font-size: 17px;
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.005em;
@@ -641,7 +641,7 @@ pre {
   z-index: 1;
   background: var(--surface);
   padding: 0.75rem 0.5rem 0.25rem;
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 700;
   letter-spacing: -0.005em;
   color: #2563eb;
@@ -703,7 +703,8 @@ pre {
   padding: 0.3rem 0.45rem 0.9rem;
   overflow-y: auto;
 
-  li {
+  /* The divider keeps its own margin, the room around the rule. */
+  li:not(.person-suggestions-divider) {
     margin: 0;
   }
 }
@@ -1717,7 +1718,7 @@ body:has(.roles-panel.open) {
 
 /* The list's head: „Последни търсения“ over the recent picks, with the word
    that forgets them at its far end. Quiet, in the count's grey: it names the
-   rows, it is not one. The victims follow past a hairline. */
+   rows, it is not one. The rest of the list follows past a rule. */
 .person-suggestions-head {
   display: flex;
   align-items: baseline;
@@ -1730,9 +1731,11 @@ body:has(.roles-panel.open) {
   color: var(--ink-4);
 }
 
+/* Grey enough to read as the end of the recents against the white list —
+   a hairline in the rows' own border tint vanished. */
 .person-suggestions-divider {
-  margin: 0.3rem 0.55rem 0.35rem;
-  border-top: 1px solid var(--border-hair);
+  margin: 0.45rem 0.55rem 0.5rem;
+  border-top: 1px solid var(--ink-6);
 }
 
 .person-suggestions-head-clear {
@@ -3016,7 +3019,7 @@ button.person-token-remove {
   border: none;
   border-radius: 6px;
   font: inherit;
-  font-size: 13px;
+  font-size: 14.5px;
   line-height: 1.25;
   color: var(--ink-2);
   cursor: pointer;
@@ -3079,10 +3082,6 @@ button.person-token-remove {
       opacity: 1;
       transform: scale(1);
     }
-  }
-
-  .role-dropdown-name {
-    font-weight: 600;
   }
 }
 

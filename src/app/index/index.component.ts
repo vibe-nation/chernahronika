@@ -499,6 +499,8 @@ interface RolesPersonSuggestion {
   photo?: string;
   initials: string;
   selected: boolean;
+  /** One of the recent picks that lead the list while the text is empty. */
+  recent: boolean;
   /** „Министър-председател · Министър на вътрешните работи“ */
   institutions: string;
 }
@@ -851,41 +853,59 @@ export class IndexComponent implements OnInit, OnDestroy {
   readonly suggestionOverflow = computed(() => Math.max(0, this.scopeSuggestions().length - MAX_SUGGESTIONS));
 
   /* The institutions panel's own name search: the office-holders only, its own
-     text, so typing there leaves the header field alone. While it has text its
-     hits take the place of the institutions list; a pick lights the person as
-     a header pick does, and the list comes back. */
+     text, so typing there leaves the header field alone. While the field has
+     focus or text its list takes the place of the institutions list; a pick
+     lights the person as a header pick does, and the list comes back. */
   readonly rolesPersonQuery = signal('');
   private readonly rolesPersonQueryNorm = computed(() => this.rolesPersonQuery().trim().toLocaleLowerCase('bg'));
   readonly rolesPersonActive = signal(-1);
-  /* Focus in the field: with no text, the office-holders last picked stand in
-     for the institutions list, as the header lists its recents. */
+  /* Focus in the field: with no text, the office-holders last picked lead
+     the list and every other one follows, as the header lists the victims. */
   readonly rolesPersonOpen = signal(false);
-  private readonly rolesPersonHits = computed(() => {
-    const q = this.rolesPersonQueryNorm();
-    return q ? searchRoster(this.personRoster(), 'roles', q) : [];
-  });
   private readonly rolesRecentEntries = computed<readonly PersonRosterEntry[]>(() => {
     const roster = this.personRoster();
     return this.recentSearches().roles.flatMap((name) => roster.find((entry) => entry.name === name && entry.tenures > 0) ?? []);
   });
-  /** The recents are showing: the field is focused and empty. */
-  readonly rolesPersonRecent = computed(() => !this.rolesPersonQueryNorm() && this.rolesPersonOpen() && this.rolesRecentEntries().length > 0);
-  /** The results — hits or recents — have taken the institutions list's place. */
-  readonly rolesPersonListShown = computed(() => !!this.rolesPersonQuery() || this.rolesPersonRecent());
+  /** How many recent picks lead the list — the index of the first other office-holder's row. */
+  readonly rolesRecentCount = computed(() => (this.rolesPersonQueryNorm() ? 0 : this.rolesRecentEntries().length));
+  /* The office-holders' answer to the text — all of them while it is empty,
+     less the recent picks that lead the list then, so a name is listed once. */
+  private readonly rolesScopeSuggestions = computed<readonly PersonRosterEntry[]>(() => {
+    const q = this.rolesPersonQueryNorm();
+    const hits = searchRoster(this.personRoster(), 'roles', q);
+    if (q) return hits;
+    const recent = new Set(this.rolesRecentEntries().map((entry) => entry.name));
+    return hits.filter((entry) => !recent.has(entry.name));
+  });
+  /* One list, the header's shape: the recent picks first while the text is
+     empty, then the office-holders, so the arrow keys walk both and every
+     option's id is its index. Empty while the list is shut, so the rows are
+     only dressed for a list that shows. */
   readonly rolesPersonSuggestions = computed<RolesPersonSuggestion[]>(() => {
+    if (!this.rolesPersonQuery() && !this.rolesPersonOpen()) return [];
     const people = this.people();
     const picked = this.pickedPersons();
-    const entries = this.rolesPersonRecent() ? this.rolesRecentEntries() : this.rolesPersonHits();
-    return entries.slice(0, MAX_SUGGESTIONS).map((entry) => ({
+    const dress = (entry: PersonRosterEntry, recent: boolean): RolesPersonSuggestion => ({
       name: entry.name,
       tenures: entry.tenures,
       photo: personByExactName(entry.name, people)?.photo,
       initials: initialsOf(entry.name),
       selected: picked.has(entry.name),
+      recent,
       /* Where they sat, so two namesakes read apart. */
       institutions: groupsOfPerson(this.roles, entry.name).join(' · '),
-    }));
+    });
+    const recent = this.rolesPersonQueryNorm() ? [] : this.rolesRecentEntries().map((entry) => dress(entry, true));
+    return [
+      ...recent,
+      ...this.rolesScopeSuggestions()
+        .slice(0, MAX_SUGGESTIONS)
+        .map((entry) => dress(entry, false)),
+    ];
   });
+  /** The list has taken the institutions list's place: text in the field (a
+      miss says so in the list), or focus with someone to offer. */
+  readonly rolesPersonListShown = computed(() => !!this.rolesPersonQuery() || this.rolesPersonSuggestions().length > 0);
   /* The picks the panel lists under its search: the office-holders among
      them, in pick order — a victim picked in the header has no row here. */
   readonly rolesPanelPicks = computed(() => {
@@ -904,7 +924,7 @@ export class IndexComponent implements OnInit, OnDestroy {
     if (!picks.length) return null;
     return new Set(picks.flatMap((pill) => groupsOfPerson(this.roles, pill.name)));
   });
-  readonly rolesPersonOverflow = computed(() => Math.max(0, this.rolesPersonHits().length - MAX_SUGGESTIONS));
+  readonly rolesPersonOverflow = computed(() => Math.max(0, this.rolesScopeSuggestions().length - MAX_SUGGESTIONS));
 
   /* The picked people, in the order they were picked — a Set keeps it. The
      header shows the victims among them (`headerPills`), the institutions
@@ -2281,12 +2301,15 @@ export class IndexComponent implements OnInit, OnDestroy {
     this.rolesPersonActive.set(-1);
   }
 
+  /* On focus, and on a press on the field — focusing a field that already
+     has focus fires nothing, and after a pick it still has it. */
   openRolesPersonSearch(): void {
     this.rolesPersonOpen.set(true);
   }
 
-  /* Focus leaving for one of the result rows (a press on it) keeps the list,
-     so the press lands; anywhere else shuts the recents. */
+  /* A press in the list holds focus here (the list's mousedown is held back),
+     so a blur is focus going elsewhere: the list shuts and the institutions
+     are back. Focus reaching one of its rows some other way keeps it. */
   onRolesPersonBlur(event: FocusEvent): void {
     const next = event.relatedTarget as HTMLElement | null;
     if (next?.closest('.roles-person-results')) return;
@@ -2317,6 +2340,9 @@ export class IndexComponent implements OnInit, OnDestroy {
   }
 
   onRolesPersonKeydown(event: KeyboardEvent): void {
+    /* A pick shuts the list with focus still in the field: an arrow opens it
+       again, as in the header. */
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') this.rolesPersonOpen.set(true);
     const options = this.rolesPersonSuggestions();
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
@@ -2337,7 +2363,7 @@ export class IndexComponent implements OnInit, OnDestroy {
       return;
     }
     if (event.key === 'Escape' && this.rolesPersonListShown()) {
-      /* The text, or the recents, go first; the next Escape closes the panel. */
+      /* The text, or the list, go first; the next Escape closes the panel. */
       event.stopPropagation();
       if (this.rolesPersonQuery()) this.clearRolesPersonQuery();
       else this.rolesPersonOpen.set(false);
