@@ -2174,13 +2174,13 @@ button.person-token-remove {
   margin: 0.5rem 0 1.5rem;
 }
 
-/* 70% of the viewport, whatever the header and toolbar take — the page
+/* 78% of the viewport, whatever the header and toolbar take — the page
    scrolls a little rather than the chart shrinking. The floor keeps a short
    window from squeezing the rows past legibility. ngx-echarts' ResizeObserver
    follows every change: the window, the chronicle column opening or closing. */
 .dossier-canvas {
   flex: none;
-  height: 70vh;
+  height: 78vh;
   min-height: 480px;
   width: 100%;
   position: relative;

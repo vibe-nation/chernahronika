@@ -116,11 +116,11 @@ const DIM_OPACITY_STORAGE_KEY = 'prehod.dimOpacity.v3';
 const DIM_OPACITY_LEGACY_KEY = 'prehod.dimOpacity.v2';
 /* The event lines have a pair of their own, on the pill's second track, under
    the same rule: at rest it is every line, once something is lit it is every
-   line that is not. Lit means a person picked or clicked, so 50% keeps their
-   context readable behind their own events. The lit value moved to it from 40%,
+   line that is not. Lit means a person picked or clicked, and 10% all but
+   clears the other lines from behind their own events. The lit value moved to it from 40%,
    hence v2: see `readStoredLineOpacity` for what happens to a stored v1 pair. */
 const LINE_OPACITY_IDLE_DEFAULT = 100;
-const LINE_OPACITY_SELECTED_DEFAULT = 50;
+const LINE_OPACITY_SELECTED_DEFAULT = 10;
 const LINE_OPACITY_STORAGE_KEY = 'prehod.lineOpacity.v2';
 const LINE_OPACITY_LEGACY_KEY = 'prehod.lineOpacity.v1';
 /* Names of the role groups left visible in the roles grid, as a JSON array. */
@@ -368,9 +368,10 @@ function storeChroniclePanel(open: boolean): void {
 
 function readStoredHideChronicles(): boolean {
   try {
-    return localStorage.getItem(HIDE_CHRONICLES_STORAGE_KEY) === '1';
+    /* Off until the reader turns it on: only a stored '0' shows the chronicle entries. */
+    return localStorage.getItem(HIDE_CHRONICLES_STORAGE_KEY) !== '0';
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -402,13 +403,17 @@ function storeMonoRoles(mono: boolean): void {
    chart's own spine of dates, and a first visit should have them. Names the
    data no longer uses are dropped on read. Shared by the category buttons and
    the context menu, each under its own key. */
-function readStoredHidden<T extends string>(storageKey: string, known: readonly T[]): ReadonlySet<T> {
+/* With nothing stored, `defaults` start hidden: those switches are off until
+   the reader turns one on. A stored '[]' is a reader who turned them all on. */
+function readStoredHidden<T extends string>(storageKey: string, known: readonly T[], defaults: readonly T[]): ReadonlySet<T> {
   try {
-    const parsed = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
-    if (!Array.isArray(parsed)) return new Set();
+    const stored = localStorage.getItem(storageKey);
+    if (stored === null) return new Set(defaults);
+    const parsed = JSON.parse(stored);
+    if (!Array.isArray(parsed)) return new Set(defaults);
     return new Set(parsed.filter((key): key is T => typeof key === 'string' && (known as readonly string[]).includes(key)));
   } catch {
-    return new Set();
+    return new Set(defaults);
   }
 }
 
@@ -464,17 +469,22 @@ interface RoleSection {
   roles: RoleDescriptor[];
 }
 
-/* Everything is selected by default. A remembered selection is intersected
-   with what roles.json actually offers today, so a renamed or removed group
-   drops out silently; if that leaves nothing while something *was* remembered,
-   the names all went stale and the default is safer than an empty grid. */
+/* The roles.json groups left unticked until the reader ticks them. */
+const DEFAULT_OFF_ROLES: ReadonlySet<string> = new Set(['Заместници на главния прокурор', 'Заместник-председатели на ДАНС']);
+
+/* Everything but `DEFAULT_OFF_ROLES` is selected by default. A remembered
+   selection is intersected with what roles.json actually offers today, so a
+   renamed or removed group drops out silently; if that leaves nothing while
+   something *was* remembered, the names all went stale and the default is
+   safer than an empty grid. */
 function restoreRoleSelection(descriptors: readonly RoleDescriptor[]): ReadonlySet<string> {
   const all = descriptors.map((r) => r.name);
+  const defaults = new Set(all.filter((name) => !DEFAULT_OFF_ROLES.has(name)));
   const stored = readStoredRoles();
-  if (stored === null) return new Set(all);
+  if (stored === null) return defaults;
   const known = new Set(all);
   const restored = stored.filter((name) => known.has(name));
-  if (!restored.length && stored.length) return new Set(all);
+  if (!restored.length && stored.length) return defaults;
   return new Set(restored);
 }
 
@@ -623,7 +633,9 @@ export class IndexComponent implements OnInit, OnDestroy {
   readonly hiddenCategories = signal<ReadonlySet<EventCategory>>(
     readStoredHidden(
       HIDDEN_CATEGORIES_STORAGE_KEY,
-      EVENT_CATEGORIES.map((info) => info.key)
+      EVENT_CATEGORIES.map((info) => info.key),
+      /* Only „Убийства“ is on at first. */
+      EVENT_CATEGORIES.map((info) => info.key).filter((key) => key !== 'murder')
     )
   );
   /* The „Хроники“ switch after the category pills: off takes the chronicle

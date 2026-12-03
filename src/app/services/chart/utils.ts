@@ -63,7 +63,7 @@ export function ganttAxisLabelFormatter() {
   return (value: string) => {
     if (typeof value !== 'string') return value ?? '';
     if (value.startsWith('\0')) return '';
-    if (value.startsWith(TAG_HEADER_PREFIX)) return `{tag|${value.slice(1).toUpperCase()}}`;
+    if (value.startsWith(TAG_HEADER_PREFIX)) return `{tag|${value.slice(1)}}`;
     return value;
   };
 }
