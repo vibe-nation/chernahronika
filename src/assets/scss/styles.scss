@@ -656,19 +656,29 @@ pre {
   padding-top: 0.25rem;
 }
 
-/* The institutions panel's name search: the header pill's field, full width
-   under the bar. Its hits replace the list below while it has text. */
+/* The institutions panel's name search: the header's field, full width under
+   the bar and a size up, as it is the panel's lead control. Its hits replace
+   the list below while it has text. */
 .roles-person-search {
   flex-shrink: 0;
-  padding: 0.55rem 0.7rem 0.45rem;
+  padding: 0.65rem 0.75rem 0.7rem;
   border-bottom: 1px solid var(--border-soft);
+
+  .person-search-field {
+    --glyph: 18px;
+    min-height: 2.5rem;
+    padding-left: 0.8rem;
+    border-radius: 0.65rem;
+  }
 
   .person-search-input {
     width: auto;
+    font-size: 15.5px;
   }
 
   .person-search-count.is-miss {
     color: #b91c1c;
+    background: rgba(185, 28, 28, 0.09);
   }
 }
 
@@ -1497,8 +1507,8 @@ body:has(.roles-panel.open) {
 }
 
 /* Name search over the victims of the events, by the brand in the site
-   header. Same pill as the chronicle switch beside it: the magnifier, the
-   text and the count. The picks are chips after it, outside the pill
+   header. As tall as the chronicle switch beside it: the magnifier, the
+   text and the count. The picks are chips after it, outside the field
    (`.person-tokens`), so the field stays a search bar however many people
    are lit. */
 /* The outer element is the positioning anchor for the suggestions popup; the
@@ -1517,44 +1527,69 @@ body:has(.roles-panel.open) {
      why. */
   &.is-empty .person-search-count {
     color: #b91c1c;
+    background: rgba(185, 28, 28, 0.09);
   }
 }
 
-/* As tall as the chronicle switch beside it, the chips centred with a little
-   air from its rim. The radius is half that height written out, not 999px:
-   on a phone the field may wrap to a second line of chips, and a stadium
-   would then round a tall box into a lozenge. */
+/* The field a name is typed into, here and in the institutions panel. A
+   rounded rectangle in the brand mark's corners, not a pill: what you type
+   into reads apart from the pills you press beside it (the chronicle switch,
+   the picks). At rest it is a tray set into the header, the magnifier in ink;
+   on focus it rises to white under an ink rim. As tall as the chronicle
+   switch beside it. */
 .person-search-field {
+  --glyph: 17px;
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.5rem;
   min-height: 2.25rem;
-  padding: 0.15rem 0.5rem 0.15rem 0.7rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 1.125rem;
-  color: var(--ink-4);
+  padding: 0.15rem 0.4rem 0.15rem 0.7rem;
+  background: #f2f3f5;
+  border: 1px solid rgba(15, 17, 21, 0.13);
+  border-radius: 0.6rem;
+  color: var(--ink-2);
   transition:
-    border-color 180ms ease,
-    box-shadow 180ms ease;
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
 
   &:hover {
-    border-color: var(--ink-5);
+    background: #ebedf0;
+    border-color: rgba(15, 17, 21, 0.26);
   }
 
   &:focus-within {
+    background: var(--surface);
     border-color: var(--ink);
-    box-shadow: 0 0 0 3px rgba(15, 17, 21, 0.06);
+    box-shadow: 0 0 0 3px rgba(15, 17, 21, 0.08);
   }
 }
 
-.person-search.is-empty .person-search-field {
-  border-color: #f0a9a9;
+/* A miss — the header's, or the panel's („няма“ in the count): the rim and
+   the magnifier turn red, so the field says what the dimmed chart cannot. */
+.person-search.is-empty .person-search-field,
+.person-search-field:has(.person-search-count.is-miss) {
+  border-color: #eba3a3;
+  color: #b91c1c;
+
+  &:focus-within {
+    border-color: #b91c1c;
+    box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.1);
+  }
 }
 
+/* The magnifier, its stroke a touch heavier than the drawing's so it holds
+   its own against the tray. */
 .person-search-icon {
   flex: none;
+  width: var(--glyph);
+  height: var(--glyph);
+
+  circle,
+  path {
+    stroke-width: 1.7;
+  }
 }
 
 /* Opens from the header over the toolbar and the chart. At least as wide as
@@ -1623,8 +1658,10 @@ body:has(.roles-panel.open) {
 
   /* Hover and keyboard share one state — the arrow keys move the same
      highlight the pointer does, so there is never a second, competing cursor. */
+  /* The field's own tray grey, so the highlighted row reads as the one the
+     field will take. */
   &.is-active {
-    background: var(--surface-hover);
+    background: #f2f3f5;
     color: var(--ink);
   }
 
@@ -2114,13 +2151,17 @@ button.person-token-remove {
   background: transparent;
   font-family: inherit;
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.15;
   color: var(--ink);
   letter-spacing: -0.005em;
+  /* The brand mark's red bar: the cursor stands in the text as an event's
+     line stands on the chart. */
+  caret-color: #ff2a2a;
 
   &::placeholder {
-    color: var(--ink-4);
+    font-weight: 500;
+    color: var(--ink-3);
   }
 
   &:focus {
@@ -2128,11 +2169,20 @@ button.person-token-remove {
   }
 }
 
+/* The hits, on a chip of their own so the number reads apart from the name
+   typed before it. Inline-block, not flex: a flex box would strip the space
+   that opens „ · Длъжности: 2“ after a miss. */
 .person-search-count {
   flex: none;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--ink-3);
+  display: inline-block;
+  height: 1.35rem;
+  padding: 0 0.45rem;
+  border-radius: 0.4rem;
+  background: rgba(15, 17, 21, 0.07);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35rem;
+  color: var(--ink-2);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
