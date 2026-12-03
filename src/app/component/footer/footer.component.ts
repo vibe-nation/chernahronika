@@ -1,9 +1,9 @@
-import { Component, ChangeDetectionStrategy, DestroyRef, afterNextRender, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
-import { EMPTY, catchError } from 'rxjs';
+import { Component, ChangeDetectionStrategy, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { EMPTY, catchError, filter, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { PATHS } from '../../site';
+import { PATHS, absoluteUrl } from '../../site';
 import { GithubStats, GithubStatsService } from '../../services/github-stats';
 
 @Component({
@@ -19,6 +19,22 @@ export class FooterComponent {
   readonly personsPath = `/${PATHS.persons}`;
   /** Null until the counts arrive; stays null when GitHub cannot be reached. */
   readonly stats = signal<GithubStats | null>(null);
+
+  private readonly router = inject(Router);
+  /** The page being read, without its query or fragment. */
+  private readonly path = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map(() => this.router.url),
+    ),
+    { initialValue: this.router.url },
+  );
+  /** Facebook's share dialog for the page being read. */
+  readonly facebookShareUrl = computed(
+    () =>
+      'https://www.facebook.com/sharer/sharer.php?u=' +
+      encodeURIComponent(absoluteUrl(this.path().split(/[?#]/)[0])),
+  );
 
   constructor() {
     const service = inject(GithubStatsService);

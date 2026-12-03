@@ -15,6 +15,13 @@
   --ink-4: #6b7280;
   --ink-5: #9ca3af;
   --ink-6: #b9bfc6;
+  /* The name searches — the header's, the institutions panel's and the
+     people page's (pages.scss) — one pill in one set of colours. The rim
+     holds 3:1 against white, so the field reads as a field before it is
+     touched; it darkens on hover and turns ink on focus. */
+  --search-rim: #8a919b;
+  --search-rim-hover: #4b5563;
+  --search-ring: rgba(15, 17, 21, 0.12);
   /* The institutions a picked office-holder sat in (the side panel). */
   --role-related: #e8590c;
   /* A person's nickname, wherever it follows the name (pages.scss too), and
@@ -671,8 +678,7 @@ pre {
   .person-search-field {
     --glyph: 18px;
     min-height: 2.5rem;
-    padding-left: 0.8rem;
-    border-radius: 0.65rem;
+    padding-left: 0.95rem;
   }
 
   .person-search-input {
@@ -1543,12 +1549,11 @@ body:has(.roles-panel.open) {
   }
 }
 
-/* The field a name is typed into, here and in the institutions panel. A
-   rounded rectangle in the brand mark's corners, not a pill: what you type
-   into reads apart from the pills you press beside it (the chronicle switch,
-   the picks). At rest it is a tray set into the header, the magnifier in ink;
-   on focus it rises to white under an ink rim. As tall as the chronicle
-   switch beside it. */
+/* The field a name is typed into, here and in the institutions panel — the
+   same pill as the people page's (`.pg-search` in pages.scss): white, a rim
+   that holds its own against the page (`--search-rim`), the magnifier in
+   ink; the rim darkens on hover and turns ink under a soft ring on focus.
+   As tall as the chronicle switch beside it. */
 .person-search-field {
   --glyph: 17px;
   box-sizing: border-box;
@@ -1556,25 +1561,26 @@ body:has(.roles-panel.open) {
   align-items: center;
   gap: 0.5rem;
   min-height: 2.25rem;
-  padding: 0.15rem 0.4rem 0.15rem 0.7rem;
-  background: #f2f3f5;
-  border: 1px solid rgba(15, 17, 21, 0.13);
-  border-radius: 0.6rem;
+  padding: 0.15rem 0.35rem 0.15rem 0.85rem;
+  background: var(--surface);
+  border: 1px solid var(--search-rim);
+  border-radius: 999px;
   color: var(--ink-2);
   transition:
-    background-color 160ms ease,
     border-color 160ms ease,
     box-shadow 160ms ease;
 
   &:hover {
-    background: #ebedf0;
-    border-color: rgba(15, 17, 21, 0.26);
+    border-color: var(--search-rim-hover);
   }
 
   &:focus-within {
-    background: var(--surface);
     border-color: var(--ink);
-    box-shadow: 0 0 0 3px rgba(15, 17, 21, 0.08);
+    box-shadow: 0 0 0 3px var(--search-ring);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }
 
@@ -2193,8 +2199,8 @@ button.person-token-remove {
   flex: none;
   display: inline-block;
   height: 1.35rem;
-  padding: 0 0.45rem;
-  border-radius: 0.4rem;
+  padding: 0 0.5rem;
+  border-radius: 999px;
   background: rgba(15, 17, 21, 0.07);
   font-size: 12.5px;
   font-weight: 700;
@@ -2221,10 +2227,12 @@ button.person-token-remove {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: transparent;
+  /* A grey disc at rest, as on the people page, so the ✕ reads as a button
+     against the white field. */
+  background: rgba(15, 17, 21, 0.07);
   font-size: 12px;
   line-height: 1;
-  color: var(--ink-4);
+  color: var(--ink-3);
   cursor: pointer;
   transition:
     color 180ms ease,

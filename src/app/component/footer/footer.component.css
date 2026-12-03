@@ -6,8 +6,17 @@
 .footer-github-btn {
   @apply inline-flex items-center justify-center w-14 h-14 rounded-full bg-slate-700 hover:bg-slate-600 transition-colors;
 }
+.footer-social-btn {
+  @apply inline-flex items-center justify-center w-14 h-14 rounded-full bg-slate-700 text-slate-200 hover:text-white transition-colors;
+}
+.footer-social-btn svg {
+  @apply fill-current;
+}
+.footer-facebook-btn {
+  @apply hover:bg-[#1877f2];
+}
 .footer-github-stats {
-  @apply mt-4 flex min-h-8 flex-wrap items-center justify-center gap-3 text-sm;
+  @apply mt-[1.7rem] flex min-h-8 flex-wrap items-center justify-center gap-3 text-sm;
 }
 /* A split button like GitHub's own: the call to action, then the count. */
 .footer-star-group {
@@ -23,5 +32,5 @@
   @apply inline-flex items-center border-l border-amber-400/70 px-3 no-underline font-semibold tabular-nums text-white hover:bg-amber-400/10 transition-colors;
 }
 .footer-disclaimer {
-  @apply mx-auto max-w-6xl border-t border-slate-700 pt-6 text-base leading-relaxed text-slate-200;
+  @apply mx-auto max-w-6xl text-base leading-relaxed text-slate-200;
 }

@@ -160,9 +160,11 @@
   margin-bottom: 1.5rem;
 }
 
-/* The same pill as the timeline's name search (`.person-search-field` in
-   styles.scss): the magnifier, a hairline border that darkens to ink on focus.
-   A size up, as it is the page's one control. */
+/* The same pill as the timeline's name searches (`.person-search-field` in
+   styles.scss), in the same colours (`--search-rim` and its kin): white, a
+   rim that reads at rest, the magnifier in ink; the rim darkens on hover and
+   turns ink under a soft ring on focus. A size up, as it is the page's one
+   control. */
 .pg-search {
   flex: 0 1 24rem;
   min-width: 0;
@@ -170,25 +172,23 @@
   align-items: center;
   gap: 0.5rem;
   height: 2.75rem;
-  padding: 0 0.45rem 0 0.95rem;
-  border: 1px solid var(--pg-rule);
+  padding: 0 0.45rem 0 1rem;
+  border: 1px solid var(--search-rim);
   border-radius: 999px;
-  background: #fff;
-  color: var(--pg-ink-3);
+  background: var(--surface);
+  color: var(--ink-2);
   cursor: text;
   transition:
-    border-color 180ms ease,
-    box-shadow 180ms ease,
-    color 180ms ease;
+    border-color 160ms ease,
+    box-shadow 160ms ease;
 
   &:hover {
-    border-color: #cbd5e1;
+    border-color: var(--search-rim-hover);
   }
 
   &:focus-within {
-    border-color: var(--pg-ink);
-    box-shadow: 0 0 0 3px rgb(15 23 42 / 7%);
-    color: var(--pg-ink);
+    border-color: var(--ink);
+    box-shadow: 0 0 0 3px var(--search-ring);
   }
 
   @media (max-width: 34rem) {
@@ -202,8 +202,15 @@
 
 .pg-search-icon {
   flex: none;
+
+  circle,
+  path {
+    stroke-width: 1.7;
+  }
 }
 
+/* The header's type: the name in semibold ink behind the brand's red caret,
+   the placeholder a step lighter. */
 .pg-search-input {
   flex: 1;
   min-width: 0;
@@ -214,10 +221,14 @@
   background: transparent;
   font: inherit;
   font-size: 1rem;
-  color: var(--pg-ink);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+  caret-color: #ff2a2a;
 
   &::placeholder {
-    color: var(--pg-ink-3);
+    font-weight: 500;
+    color: var(--ink-3);
   }
 
   /* Our own clear button stands in for the browser's. */
@@ -236,17 +247,20 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: #f1f5f9;
-  color: var(--pg-ink-2);
+  background: rgba(15, 17, 21, 0.07);
+  color: var(--ink-3);
   cursor: pointer;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease;
 
   &:hover {
-    background: #e2e8f0;
-    color: var(--pg-ink);
+    background: var(--ink);
+    color: #fff;
   }
 
   &:focus-visible {
-    outline: 2px solid var(--pg-ink);
+    outline: 2px solid var(--ink);
     outline-offset: 1px;
   }
 }
