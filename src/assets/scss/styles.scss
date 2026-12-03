@@ -1030,7 +1030,8 @@ body:has(.roles-panel.open) {
     background: transparent;
   }
 
-  &[data-category='accident'] {
+  &[data-category='accident'],
+  &[data-category='suicide'] {
     background: #6b7280;
     border-color: #6b7280;
   }
@@ -1450,13 +1451,13 @@ body:has(.roles-panel.open) {
 }
 
 /* One line once the stage can seat the view controls and the switches with
-   their one-word names: ~1070px of frame with the opacity pill and the mono
-   switch (~555px of controls, the column's 132px of inset, ~360px of
-   switches and their gaps), ~1160px with the event arrows too (bare arrows
+   their one-word names: ~1200px of frame with the opacity pill and the mono
+   switch (~555px of controls, the column's 132px of inset, ~472px of
+   switches and their gaps), ~1290px with the event arrows too (bare arrows
    under 1280px, see `.event-nav`). The full names come back on their own once
    the lead has the room for them. Desktop only: the phone is always stacked. */
 @media (min-width: 641px) {
-  @container stage (min-width: 1070px) {
+  @container stage (min-width: 1200px) {
     .stage-divider:not(:has(.event-nav)) {
       flex-wrap: nowrap;
 
@@ -1466,7 +1467,7 @@ body:has(.roles-panel.open) {
     }
   }
 
-  @container stage (min-width: 1160px) {
+  @container stage (min-width: 1290px) {
     .stage-divider {
       flex-wrap: nowrap;
 
@@ -1477,9 +1478,9 @@ body:has(.roles-panel.open) {
   }
 }
 
-/* On a phone the toolbar is rows: the switches across one of their own — the
-   four, „Хроники“ last, share the row's slack on top of their own words' width, so „Опити“ gives „Инциденти“ the
-   letters it needs on a 390px screen — and the controls under them. The
+/* On a phone the toolbar is rows: the switches across rows of their own — the
+   five one-word names take ~472px, so the pill wraps onto two rows, each
+   sharing its slack among its switches — and the controls under them. The
    column's right inset clears a ribbon that is far above this row, so the
    row takes an even inset instead. */
 @media (max-width: 640px) {
@@ -1490,10 +1491,28 @@ body:has(.roles-panel.open) {
   .stage-divider-lead .category-toggles {
     flex: 1 1 auto;
 
+    /* Two rows, the pill's ends squared off like the opacity pill's below.
+       The hairlines between the switches, across and between the rows, are
+       the border colour showing through a 1px gap, so a switch that starts
+       the second row carries no stray left rule. */
+    flex-wrap: wrap;
+    gap: 1px;
+    border-radius: 14px;
+    background: var(--border);
+
     .category-toggle {
       flex: 1 1 auto;
       justify-content: center;
-      padding: 0.42rem 0.3rem;
+      padding: 0.42rem 0.6rem;
+      background: var(--surface);
+
+      & + .category-toggle {
+        border-left: 0;
+      }
+
+      &:hover {
+        background: var(--surface-2);
+      }
     }
 
     .category-toggle-label--short {
@@ -3344,7 +3363,7 @@ button.person-token-remove {
 }
 
 /* The event-category switches, in the site header after the brand: one pill
-   per category, joined into a segmented group so the three read as one
+   per category, joined into a segmented group so the four (and „Хроники“) read as one
    filter. On is the ink the active pills on this page wear; off fades the
    label, so a hidden category looks absent rather than merely unselected. */
 .category-toggles {
@@ -3401,13 +3420,13 @@ button.person-token-remove {
   display: none;
 }
 
-/* „Опити за убийство“ → „Опити“ while the toolbar's lead is under ~595px:
-   the full names take ~585px, the one-word names ~355px. The threshold is
+/* „Опити за убийство“ → „Опити“ while the toolbar's lead is under ~605px:
+   the full names take ~596px, the one-word names ~472px. The threshold is
    the lead's width, not the viewport's, so the chronicle taking 580px of a
    laptop, or an event's prev/next arrows joining the row, trips it the same
    way a smaller window does. Selectors carry a parent's class to outrank the
    resting rules. */
-@container stage-lead (max-width: 595px) {
+@container stage-lead (max-width: 605px) {
   .category-toggles .category-toggle-label {
     display: none;
   }

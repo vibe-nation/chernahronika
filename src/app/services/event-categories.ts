@@ -5,7 +5,7 @@ export interface EventCategoryInfo {
   key: EventCategory;
   /** The group, as its switch on the chart's toolbar names it. */
   label: string;
-  /** The same switch when the toolbar is short of room — one word, so the three still read side by side. */
+  /** The same switch when the toolbar is short of room — one word, so the four still read side by side. */
   short: string;
   /** One event of the group, as the chronicle tags its row. */
   tag: string;
@@ -20,13 +20,24 @@ export interface EventCategoryInfo {
 export const EVENT_CATEGORIES: readonly EventCategoryInfo[] = [
   { key: 'murder', label: 'Убийства', short: 'Убийства', tag: 'Убийство', shortTag: 'Убийство', previous: 'предишното убийство' },
   { key: 'attempt', label: 'Опити за убийство', short: 'Опити', tag: 'Опит за убийство', shortTag: 'Опит за убийство', previous: 'предишния опит за убийство' },
+  /* Deaths that are no established killing and no suicide: heart attacks,
+     crashes, disappearances, the bomb in Демби's guards' car. */
   {
     key: 'accident',
-    label: 'Нещастни случаи и самоубийства',
+    label: 'Нещастни случаи',
     short: 'Инциденти',
-    tag: 'Нещастен случай или самоубийство',
-    shortTag: 'Инцидент',
+    tag: 'Нещастен случай',
+    shortTag: 'Нещастен случай',
     previous: 'предишния нещастен случай',
+  },
+  /* Official suicides; the doubts about them are in each event's comment. */
+  {
+    key: 'suicide',
+    label: 'Самоубийства',
+    short: 'Самоубийства',
+    tag: 'Самоубийство',
+    shortTag: 'Самоубийство',
+    previous: 'предишното самоубийство',
   },
 ];
 

@@ -74,7 +74,8 @@
     background: transparent;
   }
 
-  &[data-category='accident']::before {
+  &[data-category='accident']::before,
+  &[data-category='suicide']::before {
     background: #6b7280;
     border-color: #6b7280;
   }

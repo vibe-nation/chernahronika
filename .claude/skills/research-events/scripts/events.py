@@ -5,11 +5,11 @@ Every change goes through the same steps: load, validate, sort by date, write
 back with the project's JSON layout. Run `npx prettier --write
 public/data/events.json` afterwards so the file matches the formatter.
 
-  events.py list [--grep TEXT] [--category murder|attempt|accident]
+  events.py list [--grep TEXT] [--category murder|attempt|accident|suicide]
   events.py check
   events.py add NEW.json          # a JSON array of new events
   events.py remove "Exact title" ["Another title" ...] [--match "Касамаков"] [--reason TEXT]
-  events.py set-category "Exact title" murder|attempt|accident
+  events.py set-category murder|attempt|accident|suicide "Exact title" ["Another title" …]
   events.py set-victims "Exact title" "Име Фамилия – Прякор" ["Друго Име" ...]   # the nickname after „ – “ is optional
   events.py rename "Old title" "New title"
 
@@ -36,14 +36,19 @@ REMOVED_COLUMNS = ["date", "title", "match", "removed_on", "reason", "descriptio
 
 # Each category draws with one line style (src/app/services/chart/event-styles.ts).
 # `alert`, `accent` and `warning` are allowed as deliberate emphasis on any category.
-STYLE_FOR = {"murder": "default", "attempt": "dashed", "accident": "muted"}
+STYLE_FOR = {"murder": "default", "attempt": "dashed", "accident": "muted", "suicide": "muted"}
 EMPHASIS = {"alert", "accent", "warning"}
 # The app no longer reads `context` (its filter was removed); older events still
 # carry it, so it is kept in place and checked only when present. New events leave it out.
 CONTEXTS = ["underworld", "business", "state", "sport", "witnesses", "other"]
-# How an accident's death happened, by the official version (EventCause in
-# src/app/models/magnitsky-event.ts); shown in the chart's hover card.
-CAUSES = ["самоубийство", "здравословни причини", "нещастен случай", "изчезване", "взрив"]
+# How a death happened, by the official version (EventCause in
+# src/app/models/magnitsky-event.ts); shown in the chart's hover card. A
+# `suicide` event always carries „самоубийство“, so the card says „(официална
+# версия)“; an `accident` event (Нещастни случаи) one of the others.
+CAUSES_FOR = {
+    "accident": ["здравословни причини", "нещастен случай", "изчезване", "взрив"],
+    "suicide": ["самоубийство"],
+}
 KEY_ORDER = ["title", "subtitle", "victims", "date", "style", "category", "cause", "context", "persons", "description", "comment", "sources"]
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 # A victim is {"name": "Красимир Димитров", "nickname": "Къро"}: the name at
@@ -94,8 +99,10 @@ def problems_of(e):
     elif e.get("style") not in (STYLE_FOR[cat], *EMPHASIS):
         out.append(f"style {e.get('style')!r} does not match category {cat!r} (expected {STYLE_FOR[cat]!r})")
     cause = e.get("cause")
-    if cause is not None and (cat != "accident" or cause not in CAUSES):
-        out.append(f"cause is only for accident events and must be one of {CAUSES}, got {cause!r}")
+    if cat == "suicide" and cause != "самоубийство":
+        out.append(f"a suicide event must have cause 'самоубийство', got {cause!r}")
+    elif cause is not None and cause not in CAUSES_FOR.get(cat, []):
+        out.append(f"cause on a {cat!r} event must be one of {CAUSES_FOR.get(cat, [])}, got {cause!r}")
     ctx = e.get("context")
     if ctx is None:
         pass
@@ -253,8 +260,8 @@ def main():
     p.add_argument("--match", default="", help="surname or nickname that blocks re-adding, ;-separated")
     p.add_argument("--reason", default="")
     p = sub.add_parser("set-category")
-    p.add_argument("title")
     p.add_argument("category", choices=sorted(STYLE_FOR))
+    p.add_argument("titles", nargs="+")
     p = sub.add_parser("set-victims")
     p.add_argument("title")
     p.add_argument("victims", nargs="+", help='"Име Фамилия – Прякор" or "Име Фамилия"; replaces the list')
@@ -313,11 +320,19 @@ def main():
             print(f"removed {e['date']} {title} (moved to removed-events.csv)")
 
     elif args.cmd == "set-category":
-        e = find(events, args.title)
-        e["category"] = args.category
-        if e.get("style") not in EMPHASIS:
-            e["style"] = STYLE_FOR[args.category]
-        print(f"{e['date']} {args.title} -> {args.category} ({e['style']})")
+        for title in args.titles:
+            e = find(events, title)
+            e["category"] = args.category
+            if e.get("style") not in EMPHASIS:
+                e["style"] = STYLE_FOR[args.category]
+            # The cause follows the category: a suicide always says so, and a
+            # cause the new category does not allow is dropped rather than left
+            # for `check` to refuse.
+            if args.category == "suicide":
+                e["cause"] = "самоубийство"
+            elif e.get("cause") not in CAUSES_FOR.get(args.category, []):
+                e.pop("cause", None)
+            print(f"{e['date']} {title} -> {args.category} ({e['style']})")
 
     elif args.cmd == "set-victims":
         e = find(events, args.title)

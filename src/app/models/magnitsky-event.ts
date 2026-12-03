@@ -11,11 +11,13 @@ export type EventStyleName = 'plain' | 'default' | 'dashed' | 'muted' | 'alert' 
 
 /* What kind of event an entry is — the groups the popup switches show or hide.
    Labels and order live in `services/event-categories.ts`. */
-export type EventCategory = 'murder' | 'attempt' | 'accident';
+export type EventCategory = 'murder' | 'attempt' | 'accident' | 'suicide';
 
-/* How an `accident` event's death happened, by the official version — the
-   „Нещастни случаи и самоубийства“ group lumps them together, this tells them
-   apart. Labels live in `services/event-categories.ts`. */
+/* How an `accident` (Нещастни случаи) or `suicide` event's death happened, by
+   the official version — the „Нещастни случаи“ group lumps several kinds
+   together, this tells them apart. A `suicide` event always carries
+   „самоубийство“, so its card says „(официална версия)“. Labels live in
+   `services/event-categories.ts`. */
 export type EventCause = 'самоубийство' | 'здравословни причини' | 'нещастен случай' | 'изчезване' | 'взрив';
 
 /* One person an event happened to. The title spells the same person as
@@ -49,7 +51,7 @@ export interface MagnitskyEvent {
   style?: EventStyleName;
   /* Absent means the event belongs to no group: no switch hides it. */
   category?: EventCategory;
-  /* Only on `accident` events; printed under the subtitle in the hover card. */
+  /* Only on `accident` and `suicide` events; printed under the subtitle in the hover card. */
   cause?: EventCause;
   sources: Source[];
   description?: string;

@@ -133,7 +133,11 @@ const MONO_ROLES_STORAGE_KEY = 'prehod.monoRoles';
 /* The event categories the reader has switched off, as a JSON array. Kept as
    the hidden ones rather than the shown, so a category added to the data later
    starts visible. */
-const HIDDEN_CATEGORIES_STORAGE_KEY = 'prehod.hiddenEventCategories';
+const HIDDEN_CATEGORIES_STORAGE_KEY = 'prehod.hiddenEventCategories.v2';
+/* The key before „Нещастни случаи и самоубийства“ split into „Нещастни
+   случаи“ (`accident`) and „Самоубийства“ (`suicide`). Read once by
+   `migrateHiddenCategories`, then removed. */
+const HIDDEN_CATEGORIES_V1_STORAGE_KEY = 'prehod.hiddenEventCategories';
 /* '1' while the „Хроники“ switch has the chronicle entries — the books,
    interviews and broadcasts drawn as `warning` lines, and the milestones
    (Живков's fall, NATO, the EU, the euro) drawn as `accent` lines — off the
@@ -416,6 +420,35 @@ function readStoredHidden<T extends string>(storageKey: string, known: readonly 
   }
 }
 
+/* The categories switched off: only „Убийства“ is on at first. */
+function readStoredHiddenCategories(): ReadonlySet<EventCategory> {
+  migrateHiddenCategories();
+  const keys = EVENT_CATEGORIES.map((info) => info.key);
+  return readStoredHidden(
+    HIDDEN_CATEGORIES_STORAGE_KEY,
+    keys,
+    keys.filter((key) => key !== 'murder')
+  );
+}
+
+/* A reader who had the old combined group off had the suicides off with it:
+   the split must not switch them on. Copies the old list under the new key
+   with `suicide` beside `accident`, once, and drops the old key. */
+function migrateHiddenCategories(): void {
+  try {
+    const old = localStorage.getItem(HIDDEN_CATEGORIES_V1_STORAGE_KEY);
+    if (old === null) return;
+    localStorage.removeItem(HIDDEN_CATEGORIES_V1_STORAGE_KEY);
+    if (localStorage.getItem(HIDDEN_CATEGORIES_STORAGE_KEY) !== null) return;
+    const parsed: unknown = JSON.parse(old);
+    if (!Array.isArray(parsed)) return;
+    const hidden = parsed.includes('accident') ? [...parsed, 'suicide'] : parsed;
+    localStorage.setItem(HIDDEN_CATEGORIES_STORAGE_KEY, JSON.stringify(hidden));
+  } catch {
+    /* Storage off or the old value unreadable: the defaults apply. */
+  }
+}
+
 function storeHidden(storageKey: string, hidden: ReadonlySet<string>): void {
   try {
     localStorage.setItem(storageKey, JSON.stringify([...hidden]));
@@ -633,14 +666,7 @@ export class IndexComponent implements OnInit, OnDestroy {
   readonly monoRoles = signal(readStoredMonoRoles());
   /* The category pills on the toolbar, and how many events each holds. */
   readonly eventCategories = EVENT_CATEGORIES;
-  readonly hiddenCategories = signal<ReadonlySet<EventCategory>>(
-    readStoredHidden(
-      HIDDEN_CATEGORIES_STORAGE_KEY,
-      EVENT_CATEGORIES.map((info) => info.key),
-      /* Only „Убийства“ is on at first. */
-      EVENT_CATEGORIES.map((info) => info.key).filter((key) => key !== 'murder')
-    )
-  );
+  readonly hiddenCategories = signal<ReadonlySet<EventCategory>>(readStoredHiddenCategories());
   /* The „Хроники“ switch after the category pills: off takes the chronicle
      entries (`warning` and `accent` lines) off the chart and out of the chronicle. */
   readonly hideChronicles = signal(readStoredHideChronicles());
