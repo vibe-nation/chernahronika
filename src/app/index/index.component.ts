@@ -149,10 +149,6 @@ const MAX_RECENT_SEARCHES = 5;
 
 type RecentSearches = Record<SearchScope, readonly string[]>;
 const NO_RECENT_SEARCHES: RecentSearches = { roles: [], victims: [] };
-/* Below this the docked chronicle column costs the timeline more width than
-   it is worth, so a first visit starts with it closed; a remembered choice
-   wins either way. */
-const CHRONICLE_PANEL_DEFAULT_MIN_WIDTH = 1280;
 /* How far either side of an event a chronicle click zooms the time axis: a
    year each way is close enough to read the surrounding weeks and still shows
    the tenures the event falls in. */
@@ -353,9 +349,10 @@ function readStoredChroniclePanel(): boolean {
     if (raw === '1') return true;
     if (raw === '0') return false;
   } catch {
-    /* fall through to the width default */
+    /* fall through to the default */
   }
-  return typeof window !== 'undefined' && window.innerWidth >= CHRONICLE_PANEL_DEFAULT_MIN_WIDTH;
+  /* A first visit starts with it closed; a remembered choice wins. */
+  return false;
 }
 
 function storeChroniclePanel(open: boolean): void {
