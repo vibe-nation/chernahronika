@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { EventRowsComponent } from '../../component/event-rows/event-rows.component';
 import { NavigationComponent } from '../../component/navigation/navigation.component';
 import { HumanDatePipe } from '../../pipes/human-date.pipe';
 import { PersonPageData } from '../../services/catalog';
@@ -13,7 +14,7 @@ import { NotFoundComponent } from '../not-found/not-found.component';
 /** `/lichnost/<slug>`: an office-holder or a victim — their tenures and their events. */
 @Component({
   selector: 'app-person-page',
-  imports: [RouterLink, NavigationComponent, HumanDatePipe, NotFoundComponent],
+  imports: [RouterLink, NavigationComponent, HumanDatePipe, NotFoundComponent, EventRowsComponent],
   templateUrl: './person-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -22,7 +23,6 @@ export class PersonPageComponent {
   readonly person = input<PersonPageData | null>(null);
 
   readonly personsPath = `/${PATHS.persons}`;
-  readonly eventPath = `/${PATHS.event}`;
 
   readonly initials = computed(() => initialsOf(this.person()?.name ?? ''));
 

@@ -36,17 +36,7 @@
       @if (person.events.length) {
         <section aria-labelledby="events-title">
           <h2 class="pg-h2" id="events-title">В хрониката</h2>
-          <ul class="pg-events">
-            @for (event of events(); track event.slug) {
-              <li class="pg-event">
-                <time class="pg-event-date" [attr.datetime]="event.date">{{ event.date | humanDate }}</time>
-                <a class="pg-event-title" [routerLink]="[eventPath, event.slug]">{{ event.title }}</a>
-                @if (event.categoryTag) {
-                  <span class="pg-tag" [attr.data-category]="event.category">{{ event.categoryTag }}</span>
-                }
-              </li>
-            }
-          </ul>
+          <app-event-rows [events]="events()" />
         </section>
       }
 
@@ -75,17 +65,7 @@
       @if (person.mentions.length) {
         <section aria-labelledby="mentions-title">
           <h2 class="pg-h2" id="mentions-title">Свързани събития</h2>
-          <ul class="pg-events">
-            @for (event of mentions(); track event.slug) {
-              <li class="pg-event">
-                <time class="pg-event-date" [attr.datetime]="event.date">{{ event.date | humanDate }}</time>
-                <a class="pg-event-title" [routerLink]="[eventPath, event.slug]">{{ event.title }}</a>
-                @if (event.categoryTag) {
-                  <span class="pg-tag" [attr.data-category]="event.category">{{ event.categoryTag }}</span>
-                }
-              </li>
-            }
-          </ul>
+          <app-event-rows [events]="mentions()" />
         </section>
       }
 

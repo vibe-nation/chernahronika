@@ -333,6 +333,9 @@
 }
 
 /* ───── Event lists ───── */
+/* Drawn by <app-event-rows>, on the Съдържание list and the person pages: one
+   line an event — date, category, title. A title too long for the line ends in
+   an ellipsis and shows whole on hover. */
 
 .pg-events {
   margin: 0;
@@ -342,13 +345,17 @@
 
 .pg-event {
   display: grid;
-  grid-template-columns: 9.5rem 1fr;
-  gap: 0.15rem 1rem;
-  padding: 0.55rem 0;
+  grid-template-columns: 9.5rem 8.5rem minmax(0, 1fr);
+  gap: 0 1rem;
+  align-items: baseline;
+  padding: 0.3rem 0;
   border-bottom: 1px solid #f1f5f9;
 
-  .pg-tag {
-    grid-column: 2;
+  /* „Хроника“: an event that is no killing, attempt or accident, dotted in
+     the colour of its line on the chart (`--pg-dot`, set by the template). */
+  .pg-tag[data-category='chronicle']::before {
+    background: var(--pg-dot, #d97706);
+    border-color: var(--pg-dot, #d97706);
   }
 }
 
@@ -356,12 +363,20 @@
   color: var(--pg-ink-2);
   font-size: 0.88rem;
   font-variant-numeric: tabular-nums;
-  padding-top: 0.1rem;
+}
+
+/* A nickname the title names, in the colour nicknames have everywhere; it
+   keeps it while the rest of the title turns blue on hover. */
+.pg-event-nickname {
+  color: var(--nickname);
 }
 
 .pg-event-title {
+  overflow: hidden;
   font-weight: 600;
   line-height: 1.35;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   text-decoration: none;
 
   &:hover {
@@ -369,13 +384,17 @@
   }
 }
 
+/* A phone has no room for three columns: date and category on one line, the
+   whole title under them. */
 @media (max-width: 34rem) {
   .pg-event {
-    grid-template-columns: 1fr;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.1rem 0.75rem;
+  }
 
-    .pg-tag {
-      grid-column: 1;
-    }
+  .pg-event-title {
+    grid-column: 1 / -1;
+    white-space: normal;
   }
 }
 

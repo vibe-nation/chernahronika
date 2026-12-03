@@ -1,4 +1,4 @@
-import { EventCategory, MagnitskyEvent, PersonEntry } from '../models';
+import { EventCategory, EventStyleName, MagnitskyEvent, PersonEntry } from '../models';
 import { eventCategoryTag } from './event-categories';
 import { PersonPhoto, personByExactName, toPersonRoster } from './person-photo';
 import { PersonPill, eventPills } from './person-pill';
@@ -29,6 +29,10 @@ export interface EventSummary {
   category?: EventCategory;
   /** „Убийство“, „Опит за убийство“…; null for an event of no group (an interview, a resignation). */
   categoryTag: string | null;
+  /** The preset its line on the chart is drawn with, when the data names one. */
+  style?: EventStyleName;
+  /** The nicknames of the people it names, which its title may carry („– Нотариуса“). */
+  nicknames?: string[];
 }
 
 /** A person in a list. */
@@ -101,7 +105,8 @@ function personTimelineQuery(name: string): Record<string, string> {
   return { persons: latinSlug(name) };
 }
 
-function summaryOf(event: MagnitskyEvent): EventSummary {
+function summaryOf(event: MagnitskyEvent, roster: ReadonlyMap<string, string>): EventSummary {
+  const nicknames = Object.values(nicknamesOf(event, roster) ?? {});
   return {
     slug: eventSlug(event),
     title: event.title,
@@ -109,6 +114,8 @@ function summaryOf(event: MagnitskyEvent): EventSummary {
     ...(event.subtitle ? { subtitle: event.subtitle } : {}),
     ...(event.category ? { category: event.category } : {}),
     categoryTag: eventCategoryTag(event.category),
+    ...(event.style ? { style: event.style } : {}),
+    ...(nicknames.length ? { nicknames } : {}),
   };
 }
 
@@ -156,8 +163,8 @@ export function buildCatalog(data: RawData): Catalog {
   const entries = new Map(data.persons.map((entry) => [entry.name, entry]));
   const tenures = tenuresByName(data.roles);
   const events = [...data.events].sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title, 'bg'));
-  const summaries = events.map(summaryOf);
   const roster = nicknameRoster(events);
+  const summaries = events.map((event) => summaryOf(event, roster));
 
   /* Everyone with a page: the office-holders and the victims. */
   const names = new Set<string>([...tenures.keys()]);
@@ -227,6 +234,15 @@ export function personSummary(page: PersonPageData): PersonSummary {
 
 /** An event page's list entry. */
 export function eventSummary(page: EventPageData): EventSummary {
-  const { slug, title, date, subtitle, category, categoryTag } = page;
-  return { slug, title, date, ...(subtitle ? { subtitle } : {}), ...(category ? { category } : {}), categoryTag };
+  const { slug, title, date, subtitle, category, categoryTag, style, nicknames } = page;
+  return {
+    slug,
+    title,
+    date,
+    ...(subtitle ? { subtitle } : {}),
+    ...(category ? { category } : {}),
+    categoryTag,
+    ...(style ? { style } : {}),
+    ...(nicknames ? { nicknames } : {}),
+  };
 }

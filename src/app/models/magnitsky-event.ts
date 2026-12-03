@@ -1,7 +1,7 @@
 import { Source } from './source';
 
 /* The vocabulary an event may name in its `style` field; what each name draws
-   lives in `services/chart/event-styles.ts`, whose registry is keyed by this
+   lives in `services/chart/event-style-presets.ts`, whose registry is keyed by this
    union, so a name here without a preset there is a compile error.
 
    The names describe the appearance, not the event — `alert`, not `sanctions` —

@@ -9,6 +9,8 @@ export interface EventCategoryInfo {
   short: string;
   /** One event of the group, as the chronicle tags its row. */
   tag: string;
+  /** The same in the narrow category column of the Съдържание list. */
+  shortTag: string;
   /** „предишното убийство“ — the tooltip's gap line ends on it. */
   previous: string;
 }
@@ -16,13 +18,14 @@ export interface EventCategoryInfo {
 /* The order the toolbar lists the switches in. Keyed by the `EventCategory`
    union, so a category in the data without an entry here does not compile. */
 export const EVENT_CATEGORIES: readonly EventCategoryInfo[] = [
-  { key: 'murder', label: 'Убийства', short: 'Убийства', tag: 'Убийство', previous: 'предишното убийство' },
-  { key: 'attempt', label: 'Опити за убийство', short: 'Опити', tag: 'Опит за убийство', previous: 'предишния опит за убийство' },
+  { key: 'murder', label: 'Убийства', short: 'Убийства', tag: 'Убийство', shortTag: 'Убийство', previous: 'предишното убийство' },
+  { key: 'attempt', label: 'Опити за убийство', short: 'Опити', tag: 'Опит за убийство', shortTag: 'Опит за убийство', previous: 'предишния опит за убийство' },
   {
     key: 'accident',
     label: 'Нещастни случаи и самоубийства',
     short: 'Инциденти',
     tag: 'Нещастен случай или самоубийство',
+    shortTag: 'Инцидент',
     previous: 'предишния нещастен случай',
   },
 ];
@@ -48,6 +51,10 @@ export function eventCauseLabel(cause: EventCause | undefined): string | null {
 
 export function eventCategoryTag(category: EventCategory | undefined): string | null {
   return category ? (BY_KEY[category]?.tag ?? null) : null;
+}
+
+export function eventCategoryShortTag(category: EventCategory | undefined): string | null {
+  return category ? (BY_KEY[category]?.shortTag ?? null) : null;
 }
 
 /* An event is drawn while its category is on. An event with no category
