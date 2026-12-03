@@ -28,5 +28,9 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/person-page/person-page.component').then((m) => m.PersonPageComponent),
     resolve: { person: personPageResolver },
   },
+  /* The list's address before it moved to `content`, kept for links already out
+     there. The build writes no page for it, so GitHub Pages answers it with the
+     app (`404.html`), whose router moves the reader on. */
+  { path: 'sabitiya', redirectTo: PATHS.events, pathMatch: 'full' },
   { path: '**', loadComponent: () => import('./pages/not-found/not-found.component').then((m) => m.NotFoundComponent) },
 ];

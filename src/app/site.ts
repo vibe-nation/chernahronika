@@ -20,7 +20,7 @@ export const SITE_IMAGE_ALT = 'Черна хроника на прехода: п
 
 /** The path segments of the pages, without slashes. */
 export const PATHS = {
-  events: 'sabitiya',
+  events: 'content',
   event: 'sabitie',
   persons: 'lichnosti',
   person: 'lichnost',
