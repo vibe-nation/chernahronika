@@ -1,0 +1,420 @@
+@use '../../../assets/scss/detail-card' as dc;
+
+:host {
+  @include dc.tokens;
+}
+
+/* The side padding is kept tight so the full duration wording ("5 години,
+   2 месеца, 29 дни") and the tenure rows fit on one line. The eyebrow rule in
+   styles.scss (.detail-panel-body > .detail-panel-eyebrow) mirrors the left
+   value — keep them in step. */
+.dcb {
+  padding: 0 1rem 2rem;
+  font-family: 'Sofia Sans', sans-serif;
+  color: var(--dcb-ink-2);
+}
+
+/* Every link in the card opens a new tab and says so with an arrow (see
+   detail-card.scss). The numbered election citation chips are left out — a
+   cell reading "1 ↗" is noise, and the chip already reads as a control. */
+.dcb a[target='_blank']:not(.dcb-cite-chip)::after {
+  @include dc.external-arrow;
+}
+
+/* ───── Headline block ───── */
+.dcb-head--portrait {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Keeps name + office as one column so the portrait stays centred against the
+   pair rather than against the name alone. The right padding keeps a long name
+   clear of the panel's two floating buttons in the corner above. */
+.dcb-head-text {
+  min-width: 0;
+  padding-right: 4.25rem;
+}
+
+.dcb-portrait {
+  flex: 0 0 auto;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  object-fit: cover;
+  /* Biased upward: the 19th-century cabinet-card portraits put the face in the
+     top third, and a centred crop lands on the sitter's chest. */
+  object-position: center 30%;
+  background: var(--dcb-rule);
+}
+
+@include dc.name;
+
+/* The office the person held, printed under their name. */
+.dcb-role {
+  margin: 0.2rem 0 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--dcb-ink-3);
+  line-height: 1.3;
+}
+
+/* Only when it carries the full office name in a tip (`roleTitle`). */
+.dcb-role--tip {
+  cursor: pointer;
+}
+
+@include dc.meta;
+
+/* ───── Persons ───── */
+@include dc.persons;
+
+/* Unstyled wrapper: the pill keeps its look, and gains the hover of a control. */
+.dcb-person-pick {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+
+  ::ng-deep .person-pill {
+    transition:
+      background-color 0.15s,
+      border-color 0.15s;
+  }
+
+  &:hover ::ng-deep .person-pill {
+    background: rgba(100, 116, 139, 0.14);
+    border-color: rgba(100, 116, 139, 0.5);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent, #2563eb);
+    outline-offset: 2px;
+  }
+}
+
+/* ───── Roles & tenures ───── */
+.dcb-tenures {
+  margin-top: 1.25rem;
+}
+
+.dcb-tenure-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The section heading doubles as the collapse toggle. It inherits the h4's
+   typography so the closed and open states read as the same title. */
+.dcb-tenures-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: color 0.15s;
+
+  &:hover {
+    color: var(--dcb-ink);
+  }
+}
+
+.dcb-section-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.3rem;
+  height: 1.15rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--dcb-rule);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--dcb-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sits past the heading's rule, so the label on the left and the sum on the
+   right are read as one line. Deliberately in the heading rather than as a
+   footer row: it is the one number worth seeing while the list is collapsed. */
+.dcb-tenures-total {
+  flex: none;
+  font-weight: 600;
+  color: var(--dcb-ink-4);
+  font-variant-numeric: tabular-nums;
+}
+
+.dcb-tenures-chevron {
+  display: inline-flex;
+  transition: transform 0.15s;
+
+  &.is-open {
+    transform: rotate(180deg);
+  }
+}
+
+/* Two lines rather than one: the office names run long ("Председател на
+   Държавна агенция „Национална сигурност“") and would either wrap or truncate
+   beside a date range. The row is kept short by the leading instead.
+
+   A grid rather than a column, so the dot gets a track of its own and both
+   lines hang off the same left edge — set inline before the role it would
+   indent the name and leave the range sticking out under it. */
+.dcb-tenure {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.5rem;
+  row-gap: 0.05rem;
+  width: 100%;
+  /* Rows separate by proximity: the two lines of one tenure stay tight
+     (row-gap above) while the padding puts clear air between neighbours, so a
+     row reads as one unit without heavier ink. */
+  padding: 0.55rem 0.4rem;
+  border: none;
+  border-bottom: 1px solid var(--dcb-rule-2);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 0.15s;
+
+  /* The bar's own fill, carried over as a legend marker: it is what ties the
+     row to the bar the reader sees on the chart. Sized in whole pixels — a rem
+     fraction (0.45rem = 7.2px) straddles the pixel grid and rasterises a pixel
+     wider on one axis than the other, which at this size reads as an ellipse. */
+  &::before {
+    content: '';
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--tenure-color, var(--dcb-rule-2));
+  }
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:hover:not(:disabled) {
+    background: #f8fafc;
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.dcb-tenure--current {
+  background: #f1f5f9;
+
+  .dcb-tenure-role {
+    color: var(--dcb-ink);
+  }
+}
+
+.dcb-tenure-role {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--dcb-ink-2);
+  line-height: 1.25;
+}
+
+/* Second line of a row: range on the left, duration on the right — the same
+   split the card's own .dcb-meta uses. */
+.dcb-tenure-meta {
+  grid-column: 2;
+  grid-row: 2;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.dcb-tenure-range {
+  font-size: 0.8rem;
+  line-height: 1.3;
+  color: var(--dcb-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Spelled out in full ("7 години, 11 месеца, 7 дни"), same wording as the card's
+   own .dcb-meta-dur. The widest pair the dataset can produce — "23 октомври
+   2013 г. — 30 септември 2021 г." beside a two-digit year count — needs 456 of
+   the 504px the row's text column has at these two sizes, so both fit on one
+   line with room to spare. Measure on the real elements before growing either side: the range
+   carries tabular figures, which widen digits. The duration is the column the
+   reader compares down the list, so it never wraps; the range would give first.
+   Tabular figures keep that column aligned. */
+.dcb-tenure-dur {
+  flex: none;
+  font-size: 0.8rem;
+  line-height: 1.3;
+  color: var(--dcb-ink-4);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.dcb-cite-chips {
+  flex: none;
+  display: inline-flex;
+  gap: 0.3rem;
+}
+
+/* A numbered chip: a section heading has no room for a name per citation, so
+   its sources are counted, not named. */
+.dcb-cite-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4rem;
+  height: 1.4rem;
+  padding: 0 0.4rem;
+  border-radius: 4px;
+  background: #ffffff;
+  border: 1px solid var(--dcb-rule-2);
+  color: var(--dcb-ink-3);
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-decoration: none;
+  line-height: 1;
+  transition:
+    color 0.15s,
+    border-color 0.15s;
+
+  &:hover {
+    color: var(--dcb-ink);
+    border-color: var(--dcb-ink-4);
+  }
+}
+
+/* ───── Election ───── */
+/* The election that returned a Народно събрание bar: day and turnout, the seat
+   bar (global `.election-seat*`, shared with the tooltip), the seat-winning
+   lists as a table, and the protocol figures. */
+.dcb-election {
+  margin-top: 1.25rem;
+
+  .dcb-section-title {
+    margin-bottom: 0.75rem;
+  }
+}
+
+.dcb-election-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.dcb-election-date {
+  font-weight: 600;
+  color: var(--dcb-ink-2);
+}
+
+.dcb-election-turnout {
+  font-size: 0.9rem;
+  color: var(--dcb-ink-3);
+  white-space: nowrap;
+}
+
+.dcb-election-table {
+  width: 100%;
+  margin-top: 0.75rem;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  line-height: 1.35;
+
+  th {
+    padding: 0 0 0.35rem;
+    border-bottom: 1px solid var(--dcb-rule-2);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-align: right;
+    color: var(--dcb-ink-4);
+
+    &:first-child {
+      text-align: left;
+    }
+  }
+
+  td {
+    padding: 0.3rem 0;
+    border-bottom: 1px solid var(--dcb-rule);
+    vertical-align: baseline;
+  }
+
+  tfoot td {
+    border-bottom: 0;
+    padding-top: 0.4rem;
+  }
+}
+
+.dcb-election-party {
+  font-weight: 600;
+  color: var(--dcb-ink);
+
+  .election-seat-dot {
+    margin-right: 0.45rem;
+    vertical-align: 0.05em;
+  }
+}
+
+.dcb-election-num {
+  padding-left: 0.75rem !important;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--dcb-ink-2);
+  white-space: nowrap;
+}
+
+.dcb-election-mandates {
+  font-weight: 700;
+  color: var(--dcb-ink);
+}
+
+.dcb-election-total {
+  font-size: 0.8rem;
+  color: var(--dcb-ink-3);
+  text-align: right;
+}
+
+/* ───── Prose ───── */
+@include dc.prose;
+
+.dcb-page {
+  margin: 0.9rem 0 0;
+  font-size: 0.82rem;
+}
+
+.dcb-page-link {
+  color: #0b5fff;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+@include dc.section-title;

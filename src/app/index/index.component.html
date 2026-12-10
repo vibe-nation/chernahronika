@@ -1,0 +1,763 @@
+<!-- The shell is the viewport: header and stage fill it between them, so the
+     chart takes every pixel the toolbar leaves. The footer follows below. -->
+<div class="index-shell">
+<app-navigation>
+  <!-- The name search, by the brand, with the picked people beside it: the
+ pill takes the next name, the chips after it say who the chart is lit
+ for. It searches the victims of the events only; the office-holders have
+ their own search, and their picks, in the institutions panel. The room around them is what the brand and
+ the chronicle switch leave; the picks shed their names by its width (see
+ `.person-search-room` in styles.scss). -->
+  <div class="person-search-room">
+  <div class="person-search" [class.is-empty]="searchMisses()" [class.is-open]="suggestionsShown()">
+    <div class="person-search-field" (pointerdown)="focusPersonSearch($event)">
+      <svg class="person-search-icon" viewBox="0 0 16 16" width="19" height="19" aria-hidden="true">
+        <circle cx="7" cy="7" r="4.25" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M10.2 10.2 L13.5 13.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      <!-- The text grows with what is typed (`--q`, see styles.scss), so a
+           long name never scrolls inside a field that has the room. -->
+      <input
+        #personSearchInput
+        id="person-search-input"
+        type="text"
+        class="person-search-input"
+        [placeholder]="searchPlaceholder"
+        autocomplete="off"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-controls="person-search-list"
+        [attr.aria-expanded]="suggestionsShown()"
+        [attr.aria-activedescendant]="activeSuggestion() >= 0 ? 'search-option-' + activeSuggestion() : null"
+        aria-label="Търсене по име сред: жертви"
+        [style.--q]="personQuery().length"
+        [value]="personQuery()"
+        (input)="setPersonQuery($event)"
+        (focus)="openPersonSearch()"
+        (keydown)="onPersonSearchKeydown($event)" />
+      <!-- While there is text: its count — on a miss, how many office-holders
+           answer it, if any („няма · Длъжности: 2“; their search is in the
+           institutions panel), and the list stays shut, so this is all a
+           miss says — and the ✕ that clears the text. -->
+      @if (personQuery()) {
+        <span class="person-search-count" aria-live="polite" [title]="searchCountTitle()">
+          {{ searchMisses() ? 'няма' : searchMatchCount() }}@if (searchMisses() && officeHolderCount()) {<span class="person-search-count-other"> · Длъжности: {{ officeHolderCount() }}</span>}
+        </span>
+        <button type="button" class="person-search-clear" (click)="clearPersonQuery()" aria-label="Изчисти търсенето" title="Изчисти текста">✕</button>
+      }
+    </div>
+  @if (suggestionsShown()) {
+    <!-- One listbox: the recent picks first while the text is empty, under
+         their own head, then the victims past a hairline;
+         every option's id is its index in the whole. -->
+    <ul class="person-suggestions" id="person-search-list" role="listbox" aria-label="Предложения по име" aria-multiselectable="true">
+      @for (s of suggestions(); track s.name; let i = $index) {
+        @if (i === 0 && s.recent) {
+          <li class="person-suggestions-head" role="presentation">
+            <span>Последни търсения</span>
+            <button type="button" class="person-suggestions-head-clear" (click)="clearRecentSearches()" title="Забрави последните търсения">Изчисти</button>
+          </li>
+        }
+        @if (i === recentCount() && recentCount() > 0) {
+          <li class="person-suggestions-divider" role="presentation"></li>
+        }
+        <li role="presentation">
+          <!-- A real button, so Enter/Space work on their own, but held out
+               of the tab order: focus stays in the input and the active
+               option is named by aria-activedescendant. -->
+          <button
+            type="button"
+            class="person-suggestion"
+            [id]="'search-option-' + i"
+            role="option"
+            tabindex="-1"
+            [attr.aria-selected]="s.selected"
+            [class.is-active]="activeSuggestion() === i"
+            [class.is-picked]="s.selected"
+            (click)="pickSuggestion(s.name)"
+            (mouseenter)="activeSuggestion.set(i)">
+            <span class="person-suggestion-check" aria-hidden="true">
+              <svg viewBox="0 0 12 12" width="10" height="10">
+                <path d="M2.5 6 L5 8.5 L9.5 3.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            @if (s.photo) {
+              <img class="person-suggestion-avatar" [src]="s.photo" alt="" loading="lazy" aria-hidden="true" />
+            } @else {
+              <span class="person-suggestion-avatar person-suggestion-avatar--initials" aria-hidden="true">{{ s.initials }}</span>
+            }
+            <!-- The nickname rides inside the name, spelled as the titles
+                 spell it („Красимир Димитров – Къро“), so the two Къро read
+                 as two people and the two halves wrap as one line of text. -->
+            <span class="person-suggestion-name">
+              {{ s.name }}@if (s.nickname) {<span class="person-suggestion-nickname"> – {{ s.nickname }}</span>}
+            </span>
+          </button>
+        </li>
+      }
+      @if (suggestionOverflow()) {
+        <li class="person-suggestions-more" role="presentation">…и още {{ suggestionOverflow() }} лица</li>
+      }
+    </ul>
+  }
+  </div>
+  <!-- The teaser: one victim's name, turning every few seconds, where the
+       picks will go; a press picks it. Keyed on the name so each new one
+       fades in. Held still while the pointer rests on it (`teaserHovered`). -->
+  @if (teaserShown()) {
+    @for (t of [teaser()!]; track t.name) {
+      <button
+        #teaserButton
+        type="button"
+        class="person-teaser"
+        [title]="t.name + ' — покажи в графиката'"
+        [attr.aria-label]="'Покажи ' + t.name + ' в графиката'"
+        (click)="pickTeaser()">
+        @if (t.photo) {
+          <img class="person-token-avatar" [src]="t.photo" alt="" aria-hidden="true" />
+        } @else {
+          <span class="person-token-avatar person-token-avatar--initials" aria-hidden="true">{{ t.initials }}</span>
+        }
+        <span class="person-teaser-name"
+          >{{ t.name }}@if (t.nickname) {<span class="person-token-nickname"> – {{ t.nickname }}</span>}</span
+        >
+      </button>
+    }
+  }
+  <!-- The picks, beside the pill rather than in it, in the order they were
+       made, so Backspace in the empty text takes back the latest. A token
+       is two controls: its body opens the person on the chart (switching
+       their rows on if the roles filter has them off), and only the ✕
+       removes the pick. With more than one, a word after them drops them
+       all. -->
+  @if (headerPills().length) {
+    <div class="person-tokens" role="group" aria-label="Избрани лица">
+      @for (p of headerPills(); track p.name) {
+        <span class="person-token">
+          <button
+            type="button"
+            class="person-token-body"
+            [title]="p.name + ' — покажи в графиката'"
+            [attr.aria-label]="'Покажи ' + p.name + ' в графиката'"
+            (click)="focusPickedPerson(p.name)">
+            @if (p.photo) {
+              <img class="person-token-avatar" [src]="p.photo" alt="" loading="lazy" aria-hidden="true" />
+            } @else {
+              <span class="person-token-avatar person-token-avatar--initials" aria-hidden="true">{{ p.initials }}</span>
+            }
+            <!-- The full name and „И. Гешев“: two widths of the same name,
+                 picked by the room the header has (styles.scss). -->
+            <span class="person-token-name person-token-name--full"
+              >{{ p.name }}@if (p.nickname) {<span class="person-token-nickname"> – {{ p.nickname }}</span>}</span
+            >
+            <span class="person-token-name person-token-name--short"
+              >{{ p.short }}@if (p.nickname) {<span class="person-token-nickname"> – {{ p.nickname }}</span>}</span
+            >
+          </button>
+          <button
+            type="button"
+            class="person-token-remove"
+            [title]="p.name + ' — премахни'"
+            [attr.aria-label]="'Премахни ' + p.name"
+            (click)="togglePickedPerson(p.name)">✕</button>
+        </span>
+      }
+    </div>
+    @if (headerPills().length > 1) {
+      <button type="button" class="person-token-clear" (click)="clearPickedPersons()" title="Премахни всички избрани">Изчисти</button>
+    }
+  }
+  </div>
+
+  <!-- Back to the bare chart: no search, no picks, no selection, no side
+       panels. An icon alone, shown only while there is something to clear. -->
+  @if (canClearAll()) {
+    <button
+      type="button"
+      class="clear-all"
+      (click)="clearAll()"
+      aria-label="Изчисти"
+      title="Изчисти търсенето, избраните лица и събития и затвори страничните панели">
+      <!-- An odd size, so the crossing lands on one pixel rather than smearing over four. -->
+      <svg viewBox="0 0 15 15" width="15" height="15" aria-hidden="true">
+        <path d="M3.5 3.5l8 8M11.5 3.5l-8 8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+    </button>
+  }
+
+  <!-- The chronicle column's switch, beside the search at the header's right edge. Hidden under 768px,
+       where the column is always laid out below the chart instead. -->
+  <button
+    type="button"
+    class="chronicle-toggle"
+    [class.is-active]="chroniclePanelOpen()"
+    [attr.aria-pressed]="chroniclePanelOpen()"
+    (click)="toggleChroniclePanel()"
+    title="Списък на събитията">
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+      <rect x="1.5" y="2.5" width="13" height="11" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.3"/>
+      <path d="M9.5 2.5v11" fill="none" stroke="currentColor" stroke-width="1.3"/>
+      <path d="M11.3 5.5h1.4M11.3 8h1.4M11.3 10.5h1.4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+    </svg>
+    <span class="chronicle-toggle-label">Списък</span>
+    @if (itemsCount()) {
+      <span class="chronicle-toggle-count">{{ chronicleCount() }}</span>
+    }
+  </button>
+</app-navigation>
+
+<div class="dossier">
+  <!-- Chart stage -->
+  <section class="dossier-stage">
+    <div class="dossier-stage-frame">
+      <!-- The toolbar over the chart: the category switches and the view controls. -->
+      <div class="stage-divider">
+        <!-- Everything before the view controls — the category switches —
+             shares one flexible box: the switches take what
+             the controls on the right leave, and shorten their names before
+             they would run out (see `.stage-divider-lead` in styles.scss). -->
+        <div class="stage-divider-lead">
+        <!-- One switch per event category: off takes its
+             lines off the chart and its rows out of the chronicle. The full
+             name and the one-word name are two widths of the same switch; the
+             toolbar picks one by the room it has (styles.scss). -->
+        @if (itemsCount()) {
+          <div class="category-toggles" role="group" aria-label="Категории събития и хроники">
+            @for (category of eventCategories; track category.key) {
+              <button
+                type="button"
+                class="category-toggle"
+                [attr.data-category]="category.key"
+                [class.is-on]="!hiddenCategories().has(category.key)"
+                [attr.aria-pressed]="!hiddenCategories().has(category.key)"
+                (click)="toggleEventCategory(category.key)">
+                <span class="category-toggle-label">{{ category.label }}</span>
+                <span class="category-toggle-label category-toggle-label--short">{{ category.short }}</span>
+              </button>
+            }
+            <!-- The chronicle entries — books, interviews, broadcasts, the
+                 `warning` lines, and the blue `accent` milestones — on or
+                 off, last in the same group as the categories. -->
+            <button
+              type="button"
+              class="category-toggle"
+              [class.is-on]="!hideChronicles()"
+              [attr.aria-pressed]="!hideChronicles()"
+              (click)="toggleChronicles()">
+              <span class="category-toggle-label category-toggle-label--keep">Хроники</span>
+            </button>
+          </div>
+        }
+        </div>
+        <!-- Prev/next event, shown while an event is selected. They sit beside
+             the slider so stepping through events doesn't move with the card.
+             The words go when the stage is narrow; the tips keep them. -->
+        @if (selectedMarkLineName()) {
+          <span class="event-nav" role="group" aria-label="Навигация между събития">
+            <button
+              type="button"
+              class="event-nav-btn"
+              (click)="navigateEvent(-1)"
+              [appTip]="'Предишно събитие'">
+              <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+                <path d="M7.5 2.5 L4 6 L7.5 9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span class="event-nav-label">Предишен</span>
+            </button>
+            <button
+              type="button"
+              class="event-nav-btn"
+              (click)="navigateEvent(1)"
+              [appTip]="'Следващо събитие'">
+              <span class="event-nav-label">Следващ</span>
+              <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+                <path d="M4.5 2.5 L8 6 L4.5 9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </span>
+        }
+        <!-- Two tracks in one pill, the bars' and the event lines', each with two
+             remembered values: the plain chart and the chart with something
+             lit. Which one a thumb sets is what the chart is already showing,
+             so the row keeps the two labels it has. -->
+        <div class="dim-slider" role="group" aria-label="Прозрачност">
+          <div class="dim-slider-channel" [title]="dimSliderTitle()">
+            <label class="dim-slider-label" for="dim-slider-input">Институции</label>
+            <input
+              id="dim-slider-input"
+              type="range"
+              class="dim-slider-input"
+              min="10"
+              max="100"
+              step="10"
+              [value]="dimOpacity()"
+              [style.--value]="dimOpacity()"
+              (input)="setDimOpacity($event)"
+              (change)="commitDimOpacity()"
+              aria-label="Прозрачност на незасветените ленти" />
+            <span class="dim-slider-value" aria-live="polite">{{ dimOpacity() }}%</span>
+          </div>
+          <div class="dim-slider-channel" [title]="lineSliderTitle()">
+            <label class="dim-slider-label" for="line-slider-input">Събития</label>
+            <input
+              id="line-slider-input"
+              type="range"
+              class="dim-slider-input"
+              min="10"
+              max="100"
+              step="10"
+              [value]="lineOpacity()"
+              [style.--value]="lineOpacity()"
+              (input)="setLineOpacity($event)"
+              (change)="commitLineOpacity()"
+              aria-label="Прозрачност на незасветените линии на събития" />
+            <span class="dim-slider-value" aria-live="polite">{{ lineOpacity() }}%</span>
+          </div>
+        </div>
+
+        <!-- Grey bars instead of one hue per person, so the event lines
+             are the only colour left on the chart. No words: the two
+             thumbnails are the chart's lanes in colour and in grey, and the
+             chip slides under the one in force. -->
+        <button
+          type="button"
+          class="mono-toggle"
+          role="switch"
+          aria-label="Монохромни ленти"
+          [class.is-on]="monoRoles()"
+          [attr.aria-checked]="monoRoles()"
+          [appTip]="monoRoles() ? 'Покажи лентите в цвят' : 'Покажи лентите в един цвят'"
+          (click)="toggleMonoRoles()">
+          <span class="mono-toggle-thumb" aria-hidden="true"></span>
+          <svg class="mono-toggle-icon mono-toggle-icon--colour" viewBox="0 0 14 12" aria-hidden="true">
+            <rect x="0" y="0" width="9" height="3" rx="1.5" fill="#b3432f" />
+            <rect x="4" y="4.5" width="10" height="3" rx="1.5" fill="#2f7d4b" />
+            <rect x="1" y="9" width="7" height="3" rx="1.5" fill="#2f5fa8" />
+          </svg>
+          <svg class="mono-toggle-icon mono-toggle-icon--mono" viewBox="0 0 14 12" aria-hidden="true">
+            <rect x="0" y="0" width="9" height="3" rx="1.5" fill="#46494f" />
+            <rect x="4" y="4.5" width="10" height="3" rx="1.5" fill="#6b6e75" />
+            <rect x="1" y="9" width="7" height="3" rx="1.5" fill="#55585e" />
+          </svg>
+        </button>
+
+      </div>
+
+      <div class="dossier-canvas-wrap">
+        <div
+          #dossierCanvas
+          echarts
+          [autoResize]="false"
+          [options]="chart()"
+          (chartInit)="onChartInit($event);"
+          (chartClick)="onChartClick($event)"
+          (chartDataZoom)="onChartDataZoom()"
+          class="dossier-canvas">
+        </div>
+
+        @if (showScrollRail()) {
+          <aside
+            class="dossier-scroll-rail"
+            tabindex="0"
+            role="scrollbar"
+            aria-orientation="vertical"
+            aria-label="Навигация в списъка с институции"
+            [attr.aria-controls]="'dossier-canvas'"
+            [attr.aria-valuemin]="1"
+            [attr.aria-valuemax]="rolesLaneCount()"
+            [attr.aria-valuenow]="rolesScrollStart() + 1"
+            [attr.aria-valuetext]="rolesVisibleLabel()"
+            (keydown)="onScrollRailKey($event)">
+            <span class="dossier-scroll-indicator" aria-live="polite">{{ rolesVisibleLabel() }}</span>
+          </aside>
+        }
+      </div>
+    </div>
+
+    <!-- One quote at a time from quotes.json, under the chart. A press on the
+         speaker makes them the only pick and brings the chart into view. -->
+    @if (showQuotes) {
+      <app-quotes
+        [pickableNames]="rosterNames()"
+        (pickPerson)="pickOnlyPerson($event); dossierCanvas.scrollIntoView({ block: 'nearest', behavior: 'smooth' })" />
+    }
+  </section>
+
+  <!-- The chronicle: a fixed panel on the right edge, the full height of the
+       window like the detail card, pushing the page left by its width while
+       open. Under 768px it is a plain section below the chart and the toggle
+       is hidden. -->
+  <aside class="chronicle-panel" [class.open]="chroniclePanelOpen()" aria-label="Списък на събитията">
+    <div class="side-panel-bar chronicle-panel-header">
+      <span class="side-panel-title">Списък</span>
+      <button class="side-panel-close chronicle-panel-close" (click)="closeChroniclePanel()" aria-label="Затвори">✕</button>
+    </div>
+
+    <div class="chronicle-panel-body">
+    <!-- Chronicle -->
+    <div class="dossier-chronicle">
+      <section class="chronicle">
+        <div class="chronicle-body">
+          @if (!itemsCount()) {
+            <div class="chronicle-empty">
+              <span class="chronicle-empty-kicker">Няма събития</span>
+              <p class="chronicle-empty-body">Добавете записи в <code>public/data/events.json</code>.</p>
+            </div>
+          } @else if (!visibleItems().length && pickedPersons().size) {
+            <div class="chronicle-empty">
+              <span class="chronicle-empty-kicker">Няма показани събития</span>
+              <p class="chronicle-empty-body">Избраните лица нямат събития в списъка — премахнете ги от търсенето, за да видите всички.</p>
+            </div>
+          } @else if (!visibleItems().length) {
+            <div class="chronicle-empty">
+              <span class="chronicle-empty-kicker">Няма показани събития</span>
+              <p class="chronicle-empty-body">Включените категории и контекст не съдържат събития — сменете ги от бутоните над графиката.</p>
+            </div>
+          }
+          <ng-container *ngTemplateOutlet="chronicleRows; context: { $implicit: visibleItems() }" />
+        </div>
+      </section>
+    </div>
+
+    </div>
+  </aside>
+
+  <!-- The person column: one person's events, opened by a victim's chip beside
+       the search. The chronicle's form and place — the same fixed panel on
+       the right edge, over the chronicle if that is open. The ✕ shuts it; so
+       does dropping the pick. Its contents stay while it slides shut. -->
+  <aside class="person-panel" [class.open]="personPanelOpen()" [attr.aria-hidden]="!personPanelOpen()" [attr.aria-label]="personPanelHead()?.name">
+    @if (personPanelHead(); as head) {
+      <div class="side-panel-bar person-panel-header">
+        @if (head.photo) {
+          <img class="person-panel-avatar" [src]="head.photo" alt="" />
+        } @else {
+          <span class="person-panel-avatar person-panel-avatar--initials" aria-hidden="true">{{ head.initials }}</span>
+        }
+        <span class="side-panel-title">
+          {{ head.name }}@if (head.nickname) {<span class="person-panel-nickname"> – {{ head.nickname }}</span>}
+        </span>
+        <button class="side-panel-close" (click)="closePersonPanel()" aria-label="Затвори">✕</button>
+      </div>
+
+      <div class="person-panel-body">
+        <div class="dossier-chronicle">
+          <section class="chronicle">
+            <div class="chronicle-body">
+              <ng-container *ngTemplateOutlet="chronicleRows; context: { $implicit: personPanelItems() }" />
+            </div>
+          </section>
+        </div>
+      </div>
+    }
+  </aside>
+
+  <!-- Institutions side panel — opened by clicking a row label on the roles grid -->
+  <aside
+    class="roles-panel"
+    [class.open]="rolesPanelOpen()"
+    role="group"
+    aria-label="Филтър по институция"
+    [attr.aria-hidden]="!rolesPanelOpen()">
+    <!-- One bar: the title and the ✕ on a single row, so the list below gets
+         the height. -->
+    <div class="side-panel-bar">
+      <span class="side-panel-title">Институции</span>
+      @if (rolesPanelDismissable()) {
+        <button class="side-panel-close" (click)="closeRolesPanel()" aria-label="Затвори">✕</button>
+      }
+    </div>
+
+    <!-- A name search over the office-holders alone. While it has focus or
+         text its list stands in for the institutions list — with no text the
+         recent picks, then every office-holder, as the header lists the
+         victims; a pick lights the person as the header search does. -->
+    <div class="roles-person-search">
+      <div class="person-search-field">
+        <svg class="person-search-icon" viewBox="0 0 16 16" width="19" height="19" aria-hidden="true">
+          <circle cx="7" cy="7" r="4.25" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M10.2 10.2 L13.5 13.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <input
+          #rolesPersonInput
+          type="text"
+          class="person-search-input"
+          placeholder="Търси длъжностно лице…"
+          autocomplete="off"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-controls="roles-person-list"
+          aria-label="Търсене по име сред длъжностните лица"
+          [attr.aria-expanded]="rolesPersonListShown()"
+          [attr.aria-activedescendant]="rolesPersonActive() >= 0 ? 'roles-person-option-' + rolesPersonActive() : null"
+          [attr.tabindex]="rolesPanelOpen() ? null : -1"
+          [value]="rolesPersonQuery()"
+          (input)="setRolesPersonQuery($event)"
+          (focus)="openRolesPersonSearch()"
+          (pointerdown)="openRolesPersonSearch()"
+          (blur)="onRolesPersonBlur($event)"
+          (keydown)="onRolesPersonKeydown($event)" />
+        @if (rolesPersonQuery()) {
+          <span class="person-search-count" [class.is-miss]="!rolesPersonSuggestions().length" aria-live="polite">
+            {{ rolesPersonSuggestions().length ? rolesPersonSuggestions().length + rolesPersonOverflow() : 'няма' }}
+          </span>
+          <button type="button" class="person-search-clear" (click)="clearRolesPersonQuery()" aria-label="Изчисти търсенето">✕</button>
+        }
+      </div>
+      <!-- The office-holders picked, here or in the header: the same tokens —
+           the body opens the person on the chart, the ✕ drops the pick. -->
+      @if (rolesPanelPicks().length) {
+        <div class="roles-person-picks" role="group" aria-label="Избрани длъжностни лица">
+          @for (p of rolesPanelPicks(); track p.name) {
+            <span class="person-token">
+              <button
+                type="button"
+                class="person-token-body"
+                [attr.tabindex]="rolesPanelOpen() ? null : -1"
+                [attr.aria-label]="'Покажи ' + p.name + ' в графиката'"
+                (click)="focusPickedPerson(p.name)">
+                @if (p.photo) {
+                  <img class="person-token-avatar" [src]="p.photo" alt="" loading="lazy" aria-hidden="true" />
+                } @else {
+                  <span class="person-token-avatar person-token-avatar--initials" aria-hidden="true">{{ p.initials }}</span>
+                }
+                <span class="person-token-name">{{ p.name }}</span>
+              </button>
+              <button
+                type="button"
+                class="person-token-remove"
+                [attr.tabindex]="rolesPanelOpen() ? null : -1"
+                [attr.aria-label]="'Премахни ' + p.name"
+                (click)="togglePickedPerson(p.name)">✕</button>
+            </span>
+          }
+        </div>
+      }
+    </div>
+
+    @if (rolesPersonListShown()) {
+      <!-- One listbox: the recent picks first while the text is empty, under
+           their own head, then the office-holders past a hairline; every
+           option's id is its index in the whole. A press anywhere in it — a
+           row, the head, the „…и още“ line — keeps focus in the field, so the
+           list, which a blur shuts, stays for the press to land. -->
+      <ul class="roles-person-results" id="roles-person-list" role="listbox" aria-label="Длъжностни лица" aria-multiselectable="true" (mousedown)="$event.preventDefault()">
+        @for (s of rolesPersonSuggestions(); track s.name; let i = $index) {
+          @if (i === 0 && s.recent) {
+            <li class="person-suggestions-head" role="presentation">
+              <span>Последни търсения</span>
+              <button type="button" class="person-suggestions-head-clear" (click)="clearRolesRecentSearches()" title="Забрави последните търсения">Изчисти</button>
+            </li>
+          }
+          @if (i === rolesRecentCount() && rolesRecentCount() > 0) {
+            <li class="person-suggestions-divider" role="presentation"></li>
+          }
+          <li role="presentation">
+            <button
+              type="button"
+              class="person-suggestion roles-person-suggestion"
+              [id]="'roles-person-option-' + i"
+              role="option"
+              tabindex="-1"
+              [attr.aria-selected]="s.selected"
+              [class.is-active]="rolesPersonActive() === i"
+              [class.is-picked]="s.selected"
+              (click)="pickRolesPerson(s.name)"
+              (mouseenter)="rolesPersonActive.set(i)">
+              <span class="person-suggestion-check" aria-hidden="true">
+                <svg viewBox="0 0 12 12" width="10" height="10">
+                  <path d="M2.5 6 L5 8.5 L9.5 3.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              @if (s.photo) {
+                <img class="person-suggestion-avatar" [src]="s.photo" alt="" loading="lazy" aria-hidden="true" />
+              } @else {
+                <span class="person-suggestion-avatar person-suggestion-avatar--initials" aria-hidden="true">{{ s.initials }}</span>
+              }
+              <span class="roles-person-text">
+                <span class="person-suggestion-name">{{ s.name }}</span>
+                @if (s.institutions) {
+                  <span class="roles-person-institutions">{{ s.institutions }}</span>
+                }
+              </span>
+              <span class="person-suggestion-count">{{ s.tenures }}</span>
+            </button>
+          </li>
+        } @empty {
+          <li class="roles-person-empty" role="presentation">Няма длъжностно лице с това име</li>
+        }
+        @if (rolesPersonOverflow()) {
+          <li class="person-suggestions-more" role="presentation">…и още {{ rolesPersonOverflow() }} лица</li>
+        }
+      </ul>
+    }
+
+    <ul
+      class="roles-panel-list"
+      [class.is-hidden]="rolesPersonListShown()"
+      #rolesPanelList
+      role="listbox"
+      aria-label="Избор на институции"
+      cdkDropList
+      cdkDropListLockAxis="y"
+      (cdkDropListDropped)="onSectionDrop($event)">
+      @for (section of roleSections(); track section.key) {
+        <li class="roles-panel-group" role="presentation" cdkDrag [cdkDragDisabled]="!section.tag || roleSections().length < 2">
+          @if (section.tag) {
+            <div class="roles-panel-section" cdkDragHandle>{{ section.tag }}</div>
+          }
+          <div
+            class="roles-panel-droplist"
+            role="presentation"
+            cdkDropList
+            cdkDropListLockAxis="y"
+            (cdkDropListDropped)="onRoleDrop(section.key, $event)">
+            @for (r of section.roles; track r.name) {
+              <div class="role-dropdown-row" role="presentation" cdkDrag [attr.data-role]="r.name" [class.is-focused]="focusedRole() === r.name" [class.is-related]="rolesOfPanelPicks()?.has(r.name)">
+                <button
+                  type="button"
+                  class="role-dropdown-item"
+                  role="option"
+                  [class.is-active]="selectedRoles().has(r.name)"
+                  [attr.aria-selected]="selectedRoles().has(r.name)"
+                  (click)="toggleRole(r.name)">
+                  <span class="role-dropdown-check" aria-hidden="true">
+                    <svg viewBox="0 0 12 12" width="10" height="10">
+                      <path d="M2.5 6 L5 8.5 L9.5 3.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
+                  <span class="role-dropdown-name">{{ r.name }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="role-drag-grip"
+                  cdkDragHandle
+                  tabindex="-1"
+                  aria-hidden="true">
+                  <svg viewBox="0 0 10 16" width="10" height="16" aria-hidden="true">
+                    <circle cx="3" cy="4" r="1.1" /><circle cx="7" cy="4" r="1.1" />
+                    <circle cx="3" cy="8" r="1.1" /><circle cx="7" cy="8" r="1.1" />
+                    <circle cx="3" cy="12" r="1.1" /><circle cx="7" cy="12" r="1.1" />
+                  </svg>
+                </button>
+              </div>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+
+    @if (noRolesSelected()) {
+      <p class="roles-panel-hint">Изберете поне една институция, за да се появят редове в графиката.</p>
+    }
+  </aside>
+
+  <!-- Detail side panel -->
+  <div class="detail-panel" [class.open]="!!content()">
+    @if (content(); as c) {
+      <!-- No header bar: the card starts at the top of the panel and the ✕
+           floats over its corner, pinned so it survives scrolling. Locating
+           what the card describes is the date row's own job, in the card. -->
+      <button class="side-panel-close side-panel-close--floating" (click)="closeCard()" aria-label="Затвори">✕</button>
+      <!-- With people picked the chronicle is their list, so the card offers the
+           way to it, pinned above the scroll. Hidden under 768px, with the
+           header's switch: the column is always there, below the chart. -->
+      @if (pickedPersons().size && chronicleCount()) {
+        <div class="side-panel-bar detail-panel-bar">
+          <button type="button" class="detail-panel-chronicle" (click)="showChronicle()" [attr.aria-label]="'Към списъка, ' + chronicleCount() + ' събития'" title="Към списъка">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+              <path d="M13 8H3M7 4 3 8l4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Списък</span>
+            <span class="chronicle-toggle-count">{{ chronicleCount() }}</span>
+          </button>
+        </div>
+      }
+      <div class="detail-panel-body">
+        <!-- The office leads only when the card has no head of its own — an
+             institutional-mandate bar or a bar named after its own group. A
+             person's bar prints name + role in the card head. -->
+        @if (c.group && !c.photoOnGroup && (!c.name || c.group === c.name)) {
+          <span class="detail-panel-eyebrow">{{ c.group }}</span>
+        }
+        <app-detail-card-body
+          [content]="c"
+          [people]="people()"
+          [relatedTenures]="relatedTenures()"
+          [pickableNames]="rosterNames()"
+          (pickPerson)="pickPersonFromCard($event)"
+          (selectTenure)="onSelectRelatedTenure($event)"
+          (locate)="focusSelection()"
+        ></app-detail-card-body>
+      </div>
+    }
+  </div>
+
+
+<!-- The chronicle's rows, rendered by the chronicle column over every year
+     and by the person column over one person's. Each row selects its event
+     on the chart; its button is the date, whose hit area is stretched over
+     the whole row. -->
+<ng-template #chronicleRows let-groups>
+  @for (group of groups; track group.year) {
+    <div class="chronicle-year-group">
+      <div class="chronicle-year">
+        <span class="chronicle-year-label">{{ group.year }}</span>
+      </div>
+
+      <div class="chronicle-rows">
+        @for (event of group.events; track event) {
+          <!-- The row selects its event on the chart. Its button is the
+               date, whose hit area is stretched over the whole row. -->
+          <div class="chronicle-row" [class.is-flagged]="event.style === 'alert'" [class.is-selected]="selectedMarkLineName() === event.title">
+            <button
+              type="button"
+              class="chronicle-cell-date"
+              [attr.aria-label]="event.dayLabel + ' — покажи на графиката'"
+              (click)="focusChronicleEvent(event)"
+            >
+              {{ event.dayLabel }}
+            </button>
+
+            <div class="chronicle-cell-record">
+              <!-- The headline selects the event like the rest of the row;
+                   the article and its copies are in the card's sources. -->
+              <!-- The event's group as a dot before the headline, in
+                   its line's colour on the chart; the name is in the
+                   tooltip and for screen readers. -->
+              @if (event.category) {
+                <span class="chronicle-category" role="img" [attr.data-category]="event.category" [attr.aria-label]="event.categoryTag" [title]="event.categoryTag"></span>
+              }
+              <!-- Raised over the row's stretched hit area so hovering
+                   it shows the event line's chart card; a click on it
+                   still selects, like anywhere else on the row. -->
+              <!-- The nicknames it names in their own colour; one line, so no
+                   space creeps in between the runs. -->
+              <span class="chronicle-title-text" [appTip]="event.tooltip" (click)="focusChronicleEvent(event)">@for (part of event.titleParts; track $index) {<span [class.chronicle-title-nickname]="part.nickname">{{ part.text }}</span>}</span>
+              <!-- The row only lights its event; the card is asked for here. -->
+              <button type="button" class="chronicle-open-card" title="Детайли" [attr.aria-label]="'Детайли за ' + event.title" (click)="openChronicleCard(event)">
+                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                  <path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+                  <circle cx="8" cy="8" r="2" fill="none" stroke="currentColor" stroke-width="1.3"/>
+                </svg>
+              </button>
+            </div>
+
+            @if (event.personPills.length) {
+              <ul class="chronicle-cell-persons">
+                @for (pill of event.personPills; track pill.name) {
+                  <li>
+                    <app-person-pill [pill]="pill" [compact]="true" />
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+</ng-template>
+
+</div>
+</div>

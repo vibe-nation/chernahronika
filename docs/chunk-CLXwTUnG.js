@@ -1,0 +1,1 @@
+function s(e,n){if(!e)return!1;let t=e.toLocaleLowerCase(`bg`);return n.split(/\s+/).every(r=>t.includes(r))}export{s as t};

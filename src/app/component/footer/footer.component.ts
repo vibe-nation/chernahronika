@@ -1,0 +1,51 @@
+import { Component, ChangeDetectionStrategy, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { EMPTY, catchError, filter, map } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { PATHS, absoluteUrl } from '../../site';
+import { GithubStats, GithubStatsService } from '../../services/github-stats';
+
+@Component({
+  selector: 'app-footer',
+  imports: [RouterLink],
+  templateUrl: './footer.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './footer.component.css',
+})
+export class FooterComponent {
+  githubUrl = environment.githubUrl;
+  readonly eventsPath = `/${PATHS.events}`;
+  readonly personsPath = `/${PATHS.persons}`;
+  /** Null until the counts arrive; stays null when GitHub cannot be reached. */
+  readonly stats = signal<GithubStats | null>(null);
+
+  private readonly router = inject(Router);
+  /** The page being read, without its query or fragment. */
+  private readonly path = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map(() => this.router.url),
+    ),
+    { initialValue: this.router.url },
+  );
+  /** Facebook's share dialog for the page being read. */
+  readonly facebookShareUrl = computed(
+    () =>
+      'https://www.facebook.com/sharer/sharer.php?u=' +
+      encodeURIComponent(absoluteUrl(this.path().split(/[?#]/)[0])),
+  );
+
+  constructor() {
+    const service = inject(GithubStatsService);
+    const destroyRef = inject(DestroyRef);
+    /* Browser only: the prerender would bake the build day's counts into the HTML. */
+    afterNextRender(() => {
+      service
+        .get(this.githubUrl)
+        /* On failure (offline, rate limit) the counts stay hidden. */
+        .pipe(takeUntilDestroyed(destroyRef), catchError(() => EMPTY))
+        .subscribe((s) => this.stats.set(s));
+    });
+  }
+}
