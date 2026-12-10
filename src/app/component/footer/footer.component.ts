@@ -3,7 +3,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { EMPTY, catchError, filter, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { PATHS, absoluteUrl } from '../../site';
+import { PATHS, shareUrl } from '../../site';
 import { GithubStats, GithubStatsService } from '../../services/github-stats';
 
 @Component({
@@ -29,11 +29,11 @@ export class FooterComponent {
     ),
     { initialValue: this.router.url },
   );
-  /** Facebook's share dialog for the page being read. */
+  /** Facebook's share dialog for the page being read, under the address the site is shared at. */
   readonly facebookShareUrl = computed(
     () =>
       'https://www.facebook.com/sharer/sharer.php?u=' +
-      encodeURIComponent(absoluteUrl(this.path().split(/[?#]/)[0])),
+      encodeURIComponent(shareUrl(this.path().split(/[?#]/)[0])),
   );
 
   constructor() {

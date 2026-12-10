@@ -38,6 +38,17 @@ export function absoluteUrl(path: string): string {
   return clean ? `${SITE_URL}/${clean}/` : `${SITE_URL}/`;
 }
 
+/** The address readers are given when they share the site: the same pages under
+    the site's own domain, rather than the GitHub Pages address the site is built
+    for (which canonical links and link previews keep using). */
+export const SHARE_SITE_URL = 'https://vibenation.cc/chernahronika';
+
+/** The address a share of a page gives: `shareUrl('sabitie/x')` → `https://vibenation.cc/chernahronika/sabitie/x/`. */
+export function shareUrl(path: string): string {
+  const clean = path.replace(/^\/+|\/+$/g, '');
+  return clean ? `${SHARE_SITE_URL}/${clean}/` : `${SHARE_SITE_URL}/`;
+}
+
 /** The full address of a file of the site: `fileUrl('assets/persons/x.jpg')`. */
 export function fileUrl(path: string): string {
   return `${SITE_URL}/${path.replace(/^\/+/, '')}`;
